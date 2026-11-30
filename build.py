@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Builds index.html: one file with every style, script and image inside it,
+so nothing arrives late. Needs cwebp (brew install webp)."""
+import base64
+import html
+import json
+import pathlib
+import struct
+import subprocess
+import tempfile
+
+from projects import ABOUT, FACTS, GITHUB, HANDLE, HEADLINE, INTRO, PROJECTS
+
+ROOT = pathlib.Path(__file__).parent
+esc = html.escape
+
+
+def uri(path, kind="webp"):
+    return f"data:image/{kind};base64," + base64.b64encode(path.read_bytes()).decode()
+
+
+def image(path, alt, cls=""):
+    """Shrink, embed, and size an <img> so nothing shifts as the page draws."""
+    src = ROOT / path
+    head = src.read_bytes()[:24]
+    png = head[:4] == b"\x89PNG"
+    w, h = struct.unpack(">II", head[16:24]) if png else (0, 0)
+    target = 600 if png and h > w else 1400
+    size = [] if png and w <= target else ["-resize", str(target), "0"]
+    with tempfile.TemporaryDirectory() as tmp:
+        out = pathlib.Path(tmp) / "o.webp"
+        subprocess.run(["cwebp", "-quiet", "-q", "84", *size, str(src), "-o", str(out)], check=True)
+        info = subprocess.run(["webpinfo", str(out)], capture_output=True, text=True, check=True).stdout
+        data = uri(out)
+    dim = dict(l.strip().split(": ") for l in info.splitlines() if l.strip().startswith(("Width:", "Height:")))
+    return (f'<img class="{cls}" src="{data}" width="{dim["Width"]}" height="{dim["Height"]}" '
+            f'alt="{esc(alt)}" draggable="false">')
+
+
+def emotes():
+    """The chat emotes that pop up on the DGG page: name -> [data, width, height, frames]."""
+    out = {}
+    for path in sorted((ROOT / "assets" / "emotes").iterdir()):
+        head = path.read_bytes()[:24]
+        gif = path.suffix == ".gif"
+        w, h = struct.unpack("<HH", head[6:10]) if gif else struct.unpack(">II", head[16:24])
+        frames = w // h if path.stem == "OOOO" else 1   # a strip of square frames
+        out[path.stem] = [uri(path, "gif" if gif else "png"), w // frames, h, frames]
+    return out
+
+
+def links(p):
+    return "".join(f'<a class="button" href="{esc(u)}">{esc(l)}</a>' for l, u in p["links"])
+
+
+def words(p, title):
+    status = f'<p class="status">{esc(p["status"])}</p>' if p["status"] else ""
+    return (f'<h1>{title}</h1><p class="blurb">{esc(p["blurb"])}</p>'
+            f'<ul>{"".join(f"<li>{esc(x)}</li>" for x in p["points"])}</ul>'
+            + (f'<p class="links">{links(p)}</p>' if p["links"] else "") + status)
+
+
+def view(p, i):
+    shots = [(image(path, alt), alt) for path, alt in p["shots"]]
+    look = p["look"]
+    if look == "tv":
+        wide = [s for s, a in shots if a.startswith("Apple TV")]
+        tall = [s for s, a in shots if a.startswith("iPhone:")]
+        body = (f'<div class="split"><div class="words">{words(p, "DGG on your TV and phone")}'
+                '<p class="try">Click anywhere. Click fast in one spot for a combo.</p></div>'
+                f'<div class="devices"><div class="tv">{wide[0]}</div>'
+                f'<div class="phone a">{tall[0]}</div><div class="phone b">{tall[1]}</div></div></div>')
+    elif look == "touchbar":
+        acts = ["Read", "Search", "Edit", "Run tests", "Ask you", "Finish",
+                "Juggle", "Coffee", "Dance", "Shades", "Bubbles"]
+        chips = "".join(f'<button type="button" data-act="{n}">{a}</button>' for n, a in enumerate(acts))
+        install = ""
+        if p["install"]:
+            install = (f'<div class="install"><code>{esc(p["install"])}</code>'
+                       '<button type="button" class="copy">Copy</button></div>')
+        body = (f'<div class="bar"><canvas class="clawd" width="1200" height="120" aria-label="Clawd on the Touch Bar"></canvas></div>'
+                f'<div class="chips" role="group" aria-label="Choose what Clawd does">{chips}</div>'
+                f'<div class="split"><div class="words">{words(p, "Claude, on the Touch Bar")}</div>'
+                f'<div class="extra">{"".join(s for s, _ in shots)}{install}</div></div>')
+    else:
+        heading = "Black Ops DS, recompiled" if look == "ds" else esc(p["name"])
+        hint = '<p class="try">Click anywhere to take a shot.</p>' if look == "ds" else ""
+        body = (f'<div class="split"><div class="words">{words(p, heading)}{hint}</div>'
+                f'<div class="captures">{"".join(s for s, _ in shots)}</div></div>')
+    nxt = PROJECTS[(i + 1) % len(PROJECTS)]
+    return (f'<section class="view page {esc(look)}" id="{p["id"]}" data-title="{esc(p["short"])}">'
+            f'<div class="wrap">{body}<a class="next" href="#{nxt["id"]}">Next project: {esc(nxt["short"])}</a></div></section>')
+
+
+def tile(p):
+    """A project's door on the main page."""
+    look = p["look"]
+    if look == "tv":
+        art = image(p["shots"][2][0], "", "peek phone")
+    elif look == "touchbar":
+        art = '<span class="peek mini"><canvas class="clawd mini" width="316" height="120"></canvas></span>'
+    else:
+        art = image(p["shots"][0][0], "", "peek capture") if p["shots"] else ""
+    return (f'<a class="tile {esc(look)}" href="#{p["id"]}"><strong>{esc(p["short"])}</strong>'
+            f'<span>{esc(p["kind"])}</span>{art}</a>')
+
+
+def about():
+    """Only what has been filled in. With nothing yet, there's no About section at all."""
+    paragraphs = "".join(f"<p>{esc(t)}</p>" for t in ABOUT if t)
+    facts = "".join(f"<div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>" for k, v in FACTS if v)
+    if not (paragraphs or facts):
+        return ""
+    return f'<div class="about"><h2>About me</h2><div>{paragraphs}<dl>{facts}</dl></div></div>'
+
+
+def build():
+    page = (ROOT / "template.html").read_text()
+    for key, value in {
+        "HANDLE": esc(HANDLE),
+        "GITHUB": esc(GITHUB),
+        "HEADLINE": esc(HEADLINE),
+        "INTRO": esc(INTRO),
+        "NAV": "".join(f'<a href="#{p["id"]}">{esc(p["short"])}</a>' for p in PROJECTS),
+        "TILES": "".join(tile(p) for p in PROJECTS),
+        "VIEWS": "\n".join(view(p, i) for i, p in enumerate(PROJECTS)),
+        "ABOUT": about(),
+        "EMOTES": json.dumps(emotes()),
+        # made by tools/clawd.sh from the app's own drawing code
+        "FRAMES": uri(ROOT / "assets" / "clawd-frames.webp"),
+        "WORDS": uri(ROOT / "assets" / "clawd-text.webp"),
+    }.items():
+        page = page.replace("{{" + key + "}}", value)
+    (ROOT / "index.html").write_text(page)
+    print(f"index.html  {len(page.encode()) / 1024:.0f} KB")
+
+
+if __name__ == "__main__":
+    build()

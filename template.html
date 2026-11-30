@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{HANDLE}}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%230b0c10'/%3E%3Cpath fill='%23d97757' d='M3 3h10v7h-1v3h-2v-3H9v3H7v-3H6v3H4v-3H3z'/%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --bg: #0b0c10; --card: #16171d; --ink: #f5f5f7; --soft: #a2a4ae; --accent: #f5f5f7; color-scheme: dark; }
+/* each project brings its own colours; the whole page takes them on */
+:root[data-view="dgg"] { --bg: #070a14; --card: #121829; --soft: #9aa6c4; --accent: #56a8f5; }
+:root[data-view="touchbar"] { --bg: #17110f; --card: #241b18; --soft: #bba9a2; --accent: #e8825f; }
+:root[data-view="cod"] { --bg: #11130b; --card: #1d2012; --soft: #adb095; --accent: #f2a516; }
+html { -webkit-text-size-adjust: 100%; }
+body { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+  font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+img, canvas { display: block; max-width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
+.wrap { width: min(1180px, 100% - 48px); margin-inline: auto; }
+
+header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 24px; padding-block: 22px; }
+header .name { font-weight: 700; font-size: 1.1rem; }
+nav { display: flex; flex-wrap: wrap; gap: 4px; }
+nav a { padding: 5px 13px; border-radius: 99px; font-size: .92rem; color: var(--soft); }
+nav a:hover { color: var(--ink); }
+nav a[aria-current] { background: var(--card); color: var(--ink); }
+
+/* one view at a time; without scripts they simply follow one another */
+.js .view { display: none; }
+.js .view.on { display: block; }
+main { flex: 1; display: flex; flex-direction: column; }
+.page.on { flex: 1; display: flex; flex-direction: column; }
+.page > .wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-block: 24px 40px; }
+
+h1 { font-size: clamp(2.5rem, 5.2vw, 4.3rem); line-height: 1.03; letter-spacing: -.035em; font-weight: 800; }
+h2 { font-size: 1.8rem; letter-spacing: -.02em; }
+
+/* ---- main page ---- */
+.hero { padding-block: clamp(20px, 5vh, 56px) clamp(24px, 4vh, 40px); }
+.hero p { margin-top: 14px; font-size: 1.2rem; color: var(--soft); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.tile { position: relative; overflow: hidden; height: clamp(340px, 52vh, 520px); border-radius: 24px; padding: 26px 28px;
+  transition: transform .2s ease; }
+.tile:hover, .tile:focus-visible { transform: translateY(-6px); }
+.tile strong { display: block; font-size: 1.7rem; letter-spacing: -.02em; line-height: 1.15; }
+.tile > span:not(.peek) { display: block; margin-top: 4px; opacity: .82; }
+.tile.tv { background: linear-gradient(160deg, #2f63d8, #16255e); }
+.tile.touchbar { background: linear-gradient(160deg, #e8825f, #a84a30); color: #1d0d07; }
+.tile.ds { background: linear-gradient(160deg, #f2a516, #8a5a05); color: #1d1402; }
+.tile:not(.tv):not(.touchbar):not(.ds) { background: var(--card); }
+.peek { position: absolute; left: 50%; transform: translateX(-50%); transition: transform .3s ease; }
+.tile:hover .peek, .tile:focus-visible .peek { transform: translateX(-50%) translateY(-18px); }
+.peek.phone { top: 120px; width: min(62%, 230px); }
+.peek.capture { top: 130px; width: min(66%, 240px); border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+.peek.mini { bottom: 22%; width: calc(100% - 40px); background: #000; border: 5px solid #1d0d07; border-radius: 18px; padding: 14px 0; }
+.peek.mini canvas { width: 80%; margin-inline: auto; }
+
+.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px 56px; padding-block: 96px 64px; }
+.about p { margin-bottom: 16px; font-size: 1.1rem; }
+dl div { display: flex; justify-content: space-between; gap: 16px; padding-block: 11px; border-top: 1px solid var(--card); }
+dt { color: var(--soft); }
+.empty { display: inline-block; color: var(--soft); border: 1px dashed var(--soft); border-radius: 8px; padding: 0 10px; opacity: .65; }
+.about p .empty { display: block; padding: 30px 18px; }
+
+/* ---- project pages ---- */
+.split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px 56px; align-items: center; }
+.blurb { margin-top: 18px; font-size: 1.15rem; }
+ul { list-style: none; margin-top: 18px; color: var(--soft); }
+li { position: relative; padding-left: 20px; margin-top: 5px; }
+li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+.links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.button { padding: 8px 18px; border-radius: 99px; background: var(--accent); color: var(--bg); font-weight: 650; font-size: .95rem; }
+.status { margin-top: 16px; font-size: .85rem; color: var(--soft); }
+.try { margin-top: 18px; font-weight: 650; color: var(--accent); }
+.next { align-self: flex-end; margin-top: 36px; font-weight: 650; border-bottom: 2px solid var(--accent); }
+
+.page.tv, .page.ds { cursor: crosshair; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.page.tv { cursor: pointer; }
+.devices { position: relative; padding-bottom: 34%; }
+.devices .tv img { width: 100%; }
+.phone { position: absolute; width: 22%; bottom: 0; filter: drop-shadow(0 18px 30px rgba(0,0,0,.55)); }
+.phone.a { right: 22%; }
+.phone.b { right: -1%; }
+
+.bar { border: 7px solid #55565e; border-radius: 22px; background: #000; overflow: hidden; }
+.bar canvas { width: 100%; cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block: 18px 40px; }
+.chips button { background: var(--card); border: 0; border-radius: 99px; padding: 6px 15px; font-size: .92rem; }
+.chips button[aria-pressed="true"] { background: var(--accent); color: var(--bg); font-weight: 650; }
+.page.touchbar h1 { font-size: clamp(2.2rem, 4vw, 3.2rem); }
+.page.touchbar .split { align-items: start; }
+.extra img { width: 100%; border-radius: 14px; }
+.install { display: flex; align-items: center; gap: 12px; margin-top: 14px; background: #000; border-radius: 12px; padding: 12px 14px; }
+.install code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: .78rem/1.5 ui-monospace, Menlo, Consolas, monospace; }
+.copy { background: var(--accent); color: var(--bg); border: 0; border-radius: 99px; padding: 5px 14px; font-size: .85rem; font-weight: 650; }
+
+.captures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+.captures img { width: 100%; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+
+footer { font-size: .88rem; color: var(--soft); padding-block: 18px 28px; display: flex; justify-content: space-between; }
+
+/* ---- things that pop ---- */
+#fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
+#fx > * { position: absolute; left: 0; top: 0; }
+.emote { display: block; background-repeat: no-repeat; image-rendering: auto; }
+/* the combo line, as destiny.gg styles it (from its chat stylesheet) */
+.combo { display: flex; align-items: center; white-space: nowrap; transition: opacity .4s; font: 16px/2em Roboto, Helvetica, "Trebuchet MS", Verdana, sans-serif; }
+.chat-combo { color: #dedede; display: inline-block; padding-left: .6em; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; }
+.chat-combo i { font-style: normal; display: inline-block; vertical-align: middle; }
+.chat-combo .count { font-size: 1.15em; letter-spacing: -.05em; font-weight: bold; }
+.chat-combo.x5 .count { font-size: 150%; }
+.chat-combo.x10 .count { font-size: 200%; }
+.chat-combo.x20 .count { font-size: 300%; }
+.chat-combo.x30 .count { font-size: 400%; }
+.chat-combo.x50 .count { font-size: 500%; }
+.chat-combo .hit { color: #fff7f9; font-style: italic; text-transform: uppercase; letter-spacing: .05em; animation: emote-hit 600ms 1; }
+.chat-combo .done { display: none; color: #999; }
+.chat-combo.x10 .done, .chat-combo.x20 .done, .chat-combo.x30 .done, .chat-combo.x50 .done { font-weight: bold; }
+.chat-combo.combo-complete .hit { display: none; }
+.chat-combo.combo-complete .done { display: inline-block; animation: emote-complete 1000ms 1; }
+.chat-combo.combo-complete:is(.x10, .x20, .x30, .x50) { filter: grayscale(100%); animation: emote-greyout 3500ms 1; }
+@keyframes emote-hit { 0% { color: #b91010; font-size: 200%; } 1% { color: #fff7f9; font-size: 190%; } 2% { color: #b91010; font-size: 200%; }
+  3% { color: #fff7f9; font-size: 190%; } 4% { color: #b91010; font-size: 200%; } 100% { color: #fff7f9; font-size: 120%; } }
+@keyframes emote-greyout { 0% { filter: grayscale(0); } 75% { filter: grayscale(0); } 100% { filter: grayscale(100%); } }
+@keyframes emote-complete { 0% { transform: translate(-10px, 0); opacity: 0; } 2% { transform: translate(10px, 0); color: #fff; opacity: 1; } 100% { transform: translate(0, 0); opacity: 1; } }
+.mark { width: 0; height: 0; }
+.mark i { position: absolute; width: 15px; height: 3px; margin: -1.5px 0 0 -7.5px; background: #fff; box-shadow: 0 0 3px #000; }
+.score { font-weight: 800; color: #f2a516; font-size: 1.4rem; white-space: nowrap; text-shadow: 0 2px 0 #000; }
+.bit { width: 9px; height: 9px; }
+
+@media (max-width: 820px) {
+  .wrap { width: calc(100% - 32px); }
+  .split, .about { grid-template-columns: minmax(0, 1fr); }
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+  .tile { height: 380px; }
+  .captures { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .page .devices, .page.ds .captures { order: -1; }
+  .chips { margin-bottom: 28px; }
+}
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
+@media (prefers-reduced-motion: reduce) { .tile, .peek { transition: none; } }
+</style>
+<script>document.documentElement.className = "js";</script>
+</head>
+<body>
+<header class="wrap">
+  <a class="name" href="#">{{HANDLE}}</a>
+  <nav aria-label="Pages"><a href="#">Home</a>{{NAV}}<a href="{{GITHUB}}">GitHub</a></nav>
+</header>
+
+<main>
+<section class="view home" id="home">
+  <div class="wrap">
+    <div class="hero"><h1>{{HEADLINE}}</h1><p>{{INTRO}}</p></div>
+    <div class="tiles">{{TILES}}</div>
+    {{ABOUT}}
+  </div>
+</section>
+{{VIEWS}}
+</main>
+
+<footer class="wrap"><span>{{HANDLE}}</span><a href="{{GITHUB}}">GitHub</a></footer>
+<div id="fx" aria-hidden="true"></div>
+
+<script>
+(function () {
+"use strict";
+var $ = function (s, el) { return (el || document).querySelector(s); };
+var $$ = function (s, el) { return [].slice.call((el || document).querySelectorAll(s)); };
+var root = document.documentElement, fx = $("#fx");
+var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------------------------------------------------------------- pages
+function route(animate) {
+  var id = location.hash.slice(1), view = id && document.getElementById(id);
+  if (!view || !view.classList.contains("view")) view = $("#home");
+  function swap() {
+    $$(".view").forEach(function (v) { v.classList.toggle("on", v === view); });
+    root.setAttribute("data-view", view.id);
+    $$("nav a").forEach(function (a) { a.toggleAttribute("aria-current", a.getAttribute("href") === (view.id === "home" ? "#" : "#" + view.id)); });
+    document.title = view.id === "home" ? "{{HANDLE}}" : view.getAttribute("data-title") + " — {{HANDLE}}";
+    fx.textContent = ""; combo = null;
+    scrollTo(0, 0);
+  }
+  if (animate && !still && document.startViewTransition) document.startViewTransition(swap); else swap();
+}
+addEventListener("hashchange", function () { route(true); });
+
+// ---------------------------------------------------------------- things that pop
+function el(cls, x, y, tag) {
+  var node = document.createElement(tag || "div");
+  node.className = cls; node.style.transform = "translate(" + x + "px," + y + "px)";
+  fx.appendChild(node);
+  while (fx.children.length > 60) fx.removeChild(fx.firstChild);
+  return node;
+}
+function fly(node, frames, ms) {
+  var a = node.animate(frames, { duration: ms, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
+  a.onfinish = function () { node.remove(); };
+}
+function at(x, y, scale, turn) { return "translate(" + x + "px," + y + "px) translate(-50%,-50%) scale(" + scale + ") rotate(" + (turn || 0) + "deg)"; }
+
+// DGG: an emote where you click. Keep clicking the same spot and it's the same emote, counting up.
+var EMOTES = {{EMOTES}}, NAMES = Object.keys(EMOTES), combo = null;
+Object.keys(EMOTES).forEach(function (n) { new Image().src = EMOTES[n][0]; });
+function emote(name) {   // at its own size, as chat shows it: any bigger and it goes soft
+  var e = EMOTES[name], size = e[2], s = 1, node = document.createElement("span");
+  node.className = "emote"; node.setAttribute("data-name", name);
+  node.style.cssText = "width:" + e[1] * s + "px;height:" + size + "px;background-image:url(" + e[0] + ");background-size:" + e[1] * e[3] * s + "px " + size + "px";
+  if (e[3] > 1 && !still) node.animate([{ backgroundPositionX: "0px" }, { backgroundPositionX: -e[1] * e[3] * s + "px" }],
+    { duration: e[3] * 55, iterations: Infinity, easing: "steps(" + e[3] + ")" });
+  return node;
+}
+function finish(c) {   // "Hits" becomes "C-C-C-COMBO", then the line leaves
+  if (c.finished) return;
+  c.finished = true; clearTimeout(c.timer);
+  if (c.count > 1) c.text.classList.add("combo-complete");
+  var wait = c.count > 1 ? 3000 : 700;
+  setTimeout(function () { c.node.style.opacity = 0; setTimeout(function () { c.node.remove(); }, 420); }, wait);
+}
+function chat(x, y) {
+  var now = performance.now();
+  var same = combo && !combo.finished && now - combo.time < 1100 && Math.hypot(x - combo.x, y - combo.y) < 60;
+  if (same) {
+    combo.count++; combo.time = now;
+    var copy = el("", x, y); copy.appendChild(emote(combo.name));   // another one joins the pile
+    var dx = (Math.random() - .5) * 300, turn = (Math.random() - .5) * 60;
+    fly(copy, [{ transform: at(x, y, 1), opacity: 1 }, { transform: at(x + dx, y - 110 - Math.random() * 170, 1, turn), opacity: 0 }], 1100);
+  } else {
+    var last = combo && combo.name;
+    if (combo) finish(combo);
+    $$(".combo", fx).forEach(function (old) {   // a finished line gives up its place to a new one on top of it
+      var r = old.getBoundingClientRect();
+      if (y > r.top - 40 && y < r.bottom + 40 && x > r.left - 90 && x < r.right + 90) old.remove();
+    });
+    var name = NAMES[(Math.random() * NAMES.length) | 0];
+    if (name === last) name = NAMES[(NAMES.indexOf(name) + 1) % NAMES.length];
+    var node = el("combo", x, y), text = document.createElement("span");
+    node.appendChild(emote(name)); node.appendChild(text);
+    combo = { name: name, x: x, y: y, count: 1, time: now, node: node, text: text };
+  }
+  var c = combo, n = c.count;
+  if (n > 1) {
+    c.text.className = "chat-combo x" + (n >= 50 ? 50 : n >= 30 ? 30 : n >= 20 ? 20 : n >= 10 ? 10 : n >= 5 ? 5 : 2);
+    c.text.innerHTML = '<i class="count">' + n + '</i> <i class="x">X</i> <i class="hit">Hits</i> <i class="done">C-C-C-COMBO</i>';
+  }
+  var left = Math.max(8, Math.min(c.x - c.node.firstChild.offsetWidth / 2, innerWidth - c.node.offsetWidth - 8));   // stays on screen
+  c.node.style.transform = "translate(" + left + "px," + (c.y - c.node.offsetHeight / 2) + "px)";
+  clearTimeout(c.timer);
+  c.timer = setTimeout(function () { finish(c); }, 1100);
+}
+
+// Black Ops: a hit marker and some points.
+var score = 0, lastShot = 0;
+function shoot(x, y) {
+  var now = performance.now();
+  score = now - lastShot < 1200 ? score + 100 : 100; lastShot = now;
+  var mark = el("mark", x, y);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (d) {
+    var line = document.createElement("i");
+    line.style.transform = "translate(" + d[0] * 13 + "px," + d[1] * 13 + "px) rotate(" + (d[0] * d[1] * 45) + "deg)";
+    mark.appendChild(line);
+  });
+  fly(mark, [{ transform: "translate(" + x + "px," + y + "px) scale(1.5)", opacity: 1 }, { transform: "translate(" + x + "px," + y + "px) scale(1)", opacity: 1, offset: .25 },
+    { transform: "translate(" + x + "px," + y + "px) scale(1)", opacity: 0 }], 450);
+  var points = el("score", x, y); points.textContent = "+" + score;
+  fly(points, [{ transform: at(x + 34, y - 18, 1), opacity: 1 }, { transform: at(x + 44, y - 74, 1), opacity: 0 }], 800);
+}
+
+// Main page and Touch Bar page: a few pixels.
+function pixels(x, y) {
+  var colours = ["#56a8f5", "#e8825f", "#f2a516", "#7cc46b", "#f08fb8"];
+  for (var i = 0; i < 14; i++) {
+    var bit = el("bit", x, y), a = i / 14 * 6.283 + Math.random(), r = 40 + Math.random() * 60;
+    bit.style.background = colours[i % 5];
+    fly(bit, [{ transform: at(x, y, 1), opacity: 1 }, { transform: at(x + Math.cos(a) * r, y + Math.sin(a) * r + 40, .6), opacity: 0 }], 650);
+  }
+}
+
+// on release, so that a finger scrolling the page doesn't set anything off
+var down = null;
+addEventListener("pointerdown", function (e) { down = { x: e.clientX, y: e.clientY }; });
+addEventListener("pointercancel", function () { down = null; });
+addEventListener("pointerup", function (e) {
+  var d = down; down = null;
+  if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
+  if (e.button || e.target.closest("a, button, code, canvas, header, footer, .install")) return;
+  var view = $(".view.on");
+  if (!view) return;
+  if (view.id === "dgg") chat(e.clientX, e.clientY);
+  else if (view.id === "cod") shoot(e.clientX, e.clientY);
+  else pixels(e.clientX, e.clientY);
+});
+
+// ---------------------------------------------------------------- copy
+$$(".copy").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var code = b.parentNode.querySelector("code");
+    function say(t) { b.textContent = t; setTimeout(function () { b.textContent = "Copy"; }, 1600); }
+    function select() { getSelection().selectAllChildren(code); say("Press ⌘C"); }
+    if (!navigator.clipboard) return select();
+    navigator.clipboard.writeText(code.textContent).then(function () { say("Copied"); }, select);
+  });
+});
+
+// ---------------------------------------------------------------- Clawd
+// Frames drawn by the app's own code: 36 for each thing he does. 0-5 are his working day
+// (4 = he needs you), 6-10 are things he does for fun.
+var sheet = new Image(), words = new Image();
+var state = 0, since = performance.now();
+var canvases = $$("canvas.clawd"), chips = $$(".chips button");
+function set(i) { state = i; since = performance.now(); mark(); }
+function mark() { chips.forEach(function (c) { c.setAttribute("aria-pressed", +c.getAttribute("data-act") === state); }); }
+function draw(now) {
+  var age = now - since;
+  if (!still && age > (state < 6 ? 3000 : 7000)) { state = state < 6 ? (state + 1) % 6 : 0; since = now; age = 0; mark(); }
+  var n = state * 36 + (still ? 12 : Math.floor(Math.max(0, age) * .012) % 36);
+  canvases.forEach(function (c) {
+    var key = state + ":" + n;
+    if (c.drawn === key || !c.offsetParent || !sheet.naturalWidth || !words.naturalWidth) return;
+    c.drawn = key;
+    var g = c.getContext("2d");
+    g.fillStyle = "#000"; g.fillRect(0, 0, c.width, 120);
+    g.drawImage(sheet, (n % 12) * 316, Math.floor(n / 12) * 120, 316, 120, 0, 0, 316, 120);
+    if (state < 6 && c.width > 316) g.drawImage(words, 0, state * 120, 884, 120, 316, 0, 884, 120);
+  });
+  requestAnimationFrame(draw);
+}
+sheet.src = "{{FRAMES}}";
+words.src = "{{WORDS}}";
+chips.forEach(function (c) { c.addEventListener("click", function () { set(+c.getAttribute("data-act")); }); });
+$$(".bar canvas").forEach(function (c) {
+  c.addEventListener("click", function (e) {
+    var px = e.offsetX / c.clientWidth;
+    if (state === 4 && px > .53 && px < .81) set(px < .675 ? 5 : 0);   // his Yes and No buttons work
+    else set((state + 1) % 11);
+  });
+});
+mark();
+route(false);
+requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
