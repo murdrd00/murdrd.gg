@@ -2,6 +2,7 @@
 """Builds index.html: one file with every style, script and image inside it,
 so nothing arrives late. Needs cwebp (brew install webp)."""
 import base64
+import datetime
 import html
 import json
 import pathlib
@@ -9,7 +10,7 @@ import struct
 import subprocess
 import tempfile
 
-from projects import ABOUT, FACTS, GITHUB, HANDLE, HEADLINE, INTRO, PROJECTS
+from projects import ABOUT, BORN, FACTS, GITHUB, HANDLE, HEADLINE, INTRO, PROJECTS, SOCIALS
 
 ROOT = pathlib.Path(__file__).parent
 esc = html.escape
@@ -105,13 +106,30 @@ def tile(p):
             f'<span>{esc(p["kind"])}</span>{art}</a>')
 
 
+def age():
+    """The age today, wrapped so the page can keep it right after it's built."""
+    year, month, day = BORN
+    today = datetime.date.today()
+    years = today.year - year - ((today.month, today.day) < (month, day))
+    return f'<span data-born="{year}-{month}-{day}">{years}</span>'
+
+
+def social(name, shown, url):
+    inner = f"<b>{esc(name)}</b> {esc(shown)}"
+    if url:
+        return f'<a href="{esc(url)}" rel="me noopener">{inner}</a>'
+    return f'<button type="button" data-copy="{esc(shown)}">{inner}</button>'
+
+
 def about():
     """Only what has been filled in. With nothing yet, there's no About section at all."""
     paragraphs = "".join(f"<p>{esc(t)}</p>" for t in ABOUT if t)
-    facts = "".join(f"<div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>" for k, v in FACTS if v)
-    if not (paragraphs or facts):
+    facts = "".join(f"<div><dt>{esc(k)}</dt><dd>{age() if v == '{age}' else esc(v)}</dd></div>" for k, v in FACTS if v)
+    socials = "".join(social(*s) for s in SOCIALS)
+    if not (paragraphs or facts or socials):
         return ""
-    return f'<div class="about"><h2>About me</h2><div>{paragraphs}<dl>{facts}</dl></div></div>'
+    return (f'<div class="about" id="about"><h2>About me</h2><div>{paragraphs}<dl>{facts}</dl>'
+            f'<div class="socials">{socials}</div></div></div>')
 
 
 def build():

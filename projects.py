@@ -12,12 +12,21 @@
 HEADLINE = "Things I've made."
 INTRO = "Apps and experiments for the TV, the phone, the Touch Bar and the PC."
 ABOUT = [
-    "",   # a paragraph or two: who you are, what you like making
+    "I work in I.T. These are some of the things I've made.",
 ]
+BORN = (2001, 1, 17)   # year, month, day: the age on the page goes up by itself
 FACTS = [
-    ("Based in", ""),
-    ("Currently making", ""),
+    ("Age", "{age}"),
+    ("Based in", "Virginia, USA"),
+    ("Work", "I.T."),
     ("Contact", ""),
+]
+# (name, what to show, link). With no link, clicking copies the name instead.
+SOCIALS = [
+    ("X", "murdrd00", "https://x.com/murdrd00"),
+    ("YouTube", "@murdrd", "https://www.youtube.com/@murdrd"),
+    ("destiny.gg", "murdrd", "https://www.destiny.gg/u/murdrd"),
+    ("Discord", "murdrd", ""),
 ]
 
 HANDLE = "murdrd"
