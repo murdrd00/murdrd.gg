@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{HANDLE}}</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%230b0c10'/%3E%3Cpath fill='%23d97757' d='M3 3h10v7h-1v3h-2v-3H9v3H7v-3H6v3H4v-3H3z'/%3E%3C/svg%3E">
+<link rel="icon" href="{{FAVICON}}">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root { --bg: #0b0c10; --card: #16171d; --ink: #f5f5f7; --soft: #a2a4ae; --accent: #f5f5f7; color-scheme: dark; }
@@ -80,6 +80,10 @@ h2 { font-size: 1.8rem; letter-spacing: -.02em; }
 .game em { font-style: normal; opacity: .75; font-size: .95rem; }
 .game .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 16px; font-size: .8rem; opacity: .95; }
 .game .stats b { display: block; font-size: 1.5rem; line-height: 1.15; color: var(--stat); }
+.game.retro { --from: #43285c; --to: #1b1228; --stat: #f5c542; }
+.game .more { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+.game .more span { background: rgba(0,0,0,.28); border-radius: 99px; padding: 3px 11px; font-size: .8rem; color: #d3d4da; }
+.game .more b { color: var(--stat); margin-left: 3px; }
 .game small { padding-top: 18px; opacity: .65; font-size: .8rem; }
 .socials { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .socials > * { background: var(--card); border: 0; border-radius: 99px; padding: 8px 16px; font-size: .95rem; color: var(--soft); transition: transform .15s; }

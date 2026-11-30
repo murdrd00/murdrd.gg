@@ -9,6 +9,7 @@ import pathlib
 import struct
 import subprocess
 import tempfile
+import urllib.parse
 
 from projects import (ABOUT, ABOUT_TITLE, BORN, GAMES, GAMES_TITLE, GITHUB, HANDLE, HEADLINE, INTRO, PROJECTS,
                       SOCIALS)
@@ -136,18 +137,54 @@ ICONS = {
     # a game controller
     "steam": pixels(["..cccccccc..", ".cccccccccc.", "cckcccccrccc", "ckkkcccrcrcc", "cckcccccrccc", "cccccccccccc",
                      "cccc....cccc", ".cc......cc."], {"c": "#c7d5e0", "k": "#1b2838", "r": "#66c0f4"}),
+    # a trophy
+    "retro": pixels(["gggggggggg", "g.gggggg.g", "g.gwgggg.g", ".ggwggggg.", "..gggggg..", "...gggg...",
+                     "....gg....", "....gg....", "..dddddd..", "..dddddd.."], {"g": "#f5c542", "w": "#fff3c4", "d": "#a8741c"}),
     # a sword
-    "osrs":pixels(["..........ss", ".........sls", "........sls.", ".......sls..", "......sls...", ".g...sls....",
+    "osrs": pixels(["..........ss", ".........sls", "........sls.", ".......sls..", "......sls...", ".g...sls....",
                     ".gg.sls.....", "..ggls......", "...gg.......", "..h.gg......", ".h...g......", "h..........."],
                    {"s": "#8d949c", "l": "#e6ebf0", "g": "#d8a526", "h": "#7a4b25"}),
 }
 
 
-def game(look, name, who, url, stats, note):
+# the browser tab's icon: our cat, 16 pixels square.
+# k black fur, w white, p inside the ears, g and h her sleepy eyes, n nose, o soft outline
+CAT = [
+    "..o..........o..",
+    ".oko........oko.",
+    ".okko......okko.",
+    ".okpkooooookpko.",
+    ".okppkkkkkkppko.",
+    "okkkkkkwwkkkkkko",
+    "okkkkkkwwkkkkkko",
+    ".kkkkkkwwkkkkkk.",
+    ".kgkgkwwwwkgkgk.",
+    ".khkhwwwwwwhkhk.",
+    ".kwwwwwwwwwwwwk.",
+    ".owwwwwnnwwwwwo.",
+    ".owwwwwwwwwwwwo.",
+    "..oowwwwwwwwoo..",
+    "....oooooooo....",
+    "................",
+]
+CAT_COLOURS = {"k": "#26222c", "w": "#ffffff", "p": "#f6b8c4", "g": "#c98a1e", "h": "#e0ad3c", "n": "#f08a9c", "o": "#b9b2c4"}
+
+
+def favicon():
+    """An SVG data address for the tab icon."""
+    cells = "".join(f'<rect x="{x}" y="{y}" width="1" height="1" fill="{CAT_COLOURS[c]}"/>'
+                    for y, row in enumerate(CAT) for x, c in enumerate(row) if c != ".")
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">{cells}</svg>'
+    return "data:image/svg+xml," + urllib.parse.quote(svg)
+
+
+def game(look, name, who, url, stats, more, note):
     numbers = "".join(f"<span><b>{esc(v)}</b>{esc(k)}</span>" for k, v in stats)
+    chips = "".join(f"<span>{esc(k)} <b>{esc(v)}</b></span>" for k, v in more)
     return (f'<a class="game {look}" href="{esc(url)}" rel="noopener">{ICONS.get(look, "")}'
             f'<strong>{esc(name)}</strong><em>{esc(who)}</em>'
             + (f'<span class="stats">{numbers}</span>' if numbers else "")
+            + (f'<span class="more">{chips}</span>' if chips else "")
             + f"<small>{esc(note)}</small></a>")
 
 
@@ -174,6 +211,7 @@ def build():
         "TILES": "".join(tile(p) for p in PROJECTS),
         "VIEWS": "\n".join(view(p, i) for i, p in enumerate(PROJECTS)),
         "ABOUT": about(),
+        "FAVICON": favicon(),
         "EMOTES": json.dumps(emotes()),
         # made by tools/clawd.sh from the app's own drawing code
         "FRAMES": uri(ROOT / "assets" / "clawd-frames.webp"),

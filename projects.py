@@ -20,18 +20,32 @@ ABOUT = [   # {age} is replaced with your age
 ]
 BORN = (2001, 1, 17)   # year, month, day: the age on the page goes up by itself
 
-# Games: (look, game, who, link, [(stat, value)...], small print)
+# Games: (look, game, who, link, big numbers, small numbers, small print)
+# Numbers are (label, value) pairs; either list can be empty.
 GAMES_TITLE = "When I'm not making things"
 GAMES = [
-    ("skyblock","Hypixel SkyBlock", "murdrd on Kiwi", "https://sky.shiiyu.moe/stats/murdrd/Kiwi/card",
+    ("skyblock", "Hypixel SkyBlock", "murdrd on Kiwi", "https://sky.shiiyu.moe/stats/murdrd/Kiwi",
      [("SkyBlock level", "185"), ("Networth", "2.15B"), ("Farming", "60"), ("Skill average", "34.00")],
+     [("Catacombs", "6"), ("Taming", "52"), ("Enchanting", "49"), ("Carpentry", "40"), ("Mining", "35"),
+      ("Combat", "28"), ("Fishing", "23"), ("Foraging", "21"), ("Runecrafting", "18"), ("Alchemy", "17"),
+      ("Hunting", "15"), ("Social", "6"), ("Bank", "344.35M"), ("Purse", "18.16M")],
      "From SkyCrypt, November 2026"),
     ("osrs", "Old School RuneScape", "murdrd0", "https://wiseoldman.net/players/murdrd0/",
      [("Combat", "113"), ("Total level", "845"), ("Attack", "97"), ("Strength", "97")],
+     [("Hitpoints", "96"), ("Defence", "95"), ("Woodcutting", "74"), ("Sailing", "53"), ("Smithing", "42"),
+      ("Construction", "42"), ("Mining", "41"), ("Agility", "37"), ("Crafting", "32"), ("Magic", "28"),
+      ("Prayer", "21"), ("Ranged", "20"), ("Fishing", "19"), ("Cooking", "17"), ("Thieving", "17"),
+      ("Herblore", "10"), ("Total XP", "43.1M")],
      "From Wise Old Man, November 2026"),
     ("steam", "Steam", "murdrd", "https://steamcommunity.com/id/murdrd/",
      [("Level", "31"), ("Games", "131"), ("Badges", "25"), ("Hours in Lossless Scaling", "281")],
-     "Lately: Lossless Scaling, Rise of the Tomb Raider, Viscera Cleanup Detail. From Steam, November 2026"),
+     [("Viscera Cleanup Detail", "14.7 hrs"), ("Rise of the Tomb Raider", "5.4 hrs"), ("Reviews written", "1")],
+     "From Steam, November 2026"),
+    ("retro", "RetroAchievements", "murdrd", "https://retroachievements.org/user/murdrd",
+     [("Points", "343"), ("Achievements", "68"), ("Games started", "9"), ("Member since", "2026")],
+     [("Super Mario Sunshine", "17 / 148"), ("Donkey Kong Country", "10 / 71"), ("Black Ops (Wii)", "9 / 46"),
+      ("Mario Kart DS", "1 / 132"), ("Casual points", "35")],
+     "From RetroAchievements, November 2026"),
 ]
 # (name, what to show, link). With no link, clicking copies the name instead.
 SOCIALS = [
