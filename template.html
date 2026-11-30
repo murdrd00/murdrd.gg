@@ -59,10 +59,28 @@ h2 { font-size: 1.8rem; letter-spacing: -.02em; }
 .peek.mini { bottom: 22%; width: calc(100% - 40px); background: #000; border: 5px solid #1d0d07; border-radius: 18px; padding: 14px 0; }
 .peek.mini canvas { width: 80%; margin-inline: auto; }
 
-.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px 56px; padding-block: 96px 64px; }
-.about p { margin-bottom: 16px; font-size: 1.1rem; }
-dl div { display: flex; justify-content: space-between; gap: 16px; padding-block: 11px; border-top: 1px solid var(--card); }
-dt { color: var(--soft); }
+.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px 64px; padding-block: 96px 64px; }
+.me h2 { font-size: clamp(2rem, 3.6vw, 2.8rem); letter-spacing: -.03em; margin-bottom: 18px; }
+.me p { margin-bottom: 16px; font-size: 1.2rem; }
+.me p + p { color: var(--soft); }
+.play h3 { font-size: 1.15rem; margin-bottom: 14px; }
+/* every game is the same card, full width; a new one only needs its two colours and a stat colour */
+.about { grid-template-columns: minmax(0, 1fr); }
+.me { max-width: 42em; }
+.games { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.game { --from: #2a2c36; --to: #16171d; --stat: #f5f5f7;
+  display: flex; flex-direction: column; border-radius: 20px; padding: 22px; transition: transform .2s;
+  background: linear-gradient(160deg, var(--from), var(--to)); }
+.game:hover { transform: translateY(-5px); }
+.game.skyblock { --from: #23401c; --to: #121c10; --stat: #9be55a; }
+.game.osrs { --from: #453728; --to: #1e1812; --stat: #ffde4d; }
+.game.steam { --from: #243b53; --to: #121a24; --stat: #66c0f4; }
+.game .icon { width: 48px; margin-bottom: 14px; }
+.game strong { font-size: 1.15rem; line-height: 1.25; }
+.game em { font-style: normal; opacity: .75; font-size: .95rem; }
+.game .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 16px; font-size: .8rem; opacity: .95; }
+.game .stats b { display: block; font-size: 1.5rem; line-height: 1.15; color: var(--stat); }
+.game small { padding-top: 18px; opacity: .65; font-size: .8rem; }
 .socials { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .socials > * { background: var(--card); border: 0; border-radius: 99px; padding: 8px 16px; font-size: .95rem; color: var(--soft); transition: transform .15s; }
 .socials > *:hover { transform: translateY(-3px); }
@@ -77,7 +95,6 @@ li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; h
 .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .button { padding: 8px 18px; border-radius: 99px; background: var(--accent); color: var(--bg); font-weight: 650; font-size: .95rem; }
 .status { margin-top: 16px; font-size: .85rem; color: var(--soft); }
-.try { margin-top: 18px; font-weight: 650; color: var(--accent); }
 .next { align-self: flex-end; margin-top: 36px; font-weight: 650; border-bottom: 2px solid var(--accent); }
 
 .page.tv, .page.ds { cursor: crosshair; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
@@ -228,9 +245,10 @@ function finish(c) {   // "Hits" becomes "C-C-C-COMBO", then the line leaves
   var wait = c.count > 1 ? 3000 : 700;
   setTimeout(function () { c.node.style.opacity = 0; setTimeout(function () { c.node.remove(); }, 420); }, wait);
 }
-function chat(x, y) {
+function chat(x, y, finger) {
   var now = performance.now();
-  var same = combo && !combo.finished && now - combo.time < 1100 && Math.hypot(x - combo.x, y - combo.y) < 60;
+  var slack = finger ? 24 : 2;   // a mouse has to hit the same spot; no finger can
+  var same = combo && !combo.finished && now - combo.time < 1100 && Math.hypot(x - combo.x, y - combo.y) <= slack;
   if (same) {
     combo.count++; combo.time = now;
     var copy = el("", x, y); copy.appendChild(emote(combo.name));   // another one joins the pile
@@ -261,10 +279,7 @@ function chat(x, y) {
 }
 
 // Black Ops: a hit marker and some points.
-var score = 0, lastShot = 0;
 function shoot(x, y) {
-  var now = performance.now();
-  score = now - lastShot < 1200 ? score + 100 : 100; lastShot = now;
   var mark = el("mark", x, y);
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (d) {
     var line = document.createElement("i");
@@ -273,7 +288,7 @@ function shoot(x, y) {
   });
   fly(mark, [{ transform: "translate(" + x + "px," + y + "px) scale(1.5)", opacity: 1 }, { transform: "translate(" + x + "px," + y + "px) scale(1)", opacity: 1, offset: .25 },
     { transform: "translate(" + x + "px," + y + "px) scale(1)", opacity: 0 }], 450);
-  var points = el("score", x, y); points.textContent = "+" + score;
+  var points = el("score", x, y); points.textContent = "+200";
   fly(points, [{ transform: at(x + 34, y - 18, 1), opacity: 1 }, { transform: at(x + 44, y - 74, 1), opacity: 0 }], 800);
 }
 
@@ -287,6 +302,9 @@ function pixels(x, y) {
   }
 }
 
+// spam-clicking shouldn't highlight text (dragging to select still works, and so does the install command)
+addEventListener("mousedown", function (e) { if (e.detail > 1 && !e.target.closest("code")) e.preventDefault(); });
+
 // on release, so that a finger scrolling the page doesn't set anything off
 var down = null;
 addEventListener("pointerdown", function (e) { down = { x: e.clientX, y: e.clientY }; });
@@ -297,7 +315,7 @@ addEventListener("pointerup", function (e) {
   if (e.button || e.target.closest("a, button, code, canvas, header, footer, .install")) return;
   var view = $(".view.on");
   if (!view) return;
-  if (view.id === "dgg") chat(e.clientX, e.clientY);
+  if (view.id === "dgg") chat(e.clientX, e.clientY, e.pointerType === "touch");
   else if (view.id === "cod") shoot(e.clientX, e.clientY);
   else pixels(e.clientX, e.clientY);
 });

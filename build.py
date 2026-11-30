@@ -10,7 +10,8 @@ import struct
 import subprocess
 import tempfile
 
-from projects import ABOUT, BORN, FACTS, GITHUB, HANDLE, HEADLINE, INTRO, PROJECTS, SOCIALS
+from projects import (ABOUT, ABOUT_TITLE, BORN, GAMES, GAMES_TITLE, GITHUB, HANDLE, HEADLINE, INTRO, PROJECTS,
+                      SOCIALS)
 
 ROOT = pathlib.Path(__file__).parent
 esc = html.escape
@@ -67,8 +68,7 @@ def view(p, i):
     if look == "tv":
         wide = [s for s, a in shots if a.startswith("Apple TV")]
         tall = [s for s, a in shots if a.startswith("iPhone:")]
-        body = (f'<div class="split"><div class="words">{words(p, "DGG on your TV and phone")}'
-                '<p class="try">Click anywhere. Click fast in one spot for a combo.</p></div>'
+        body = (f'<div class="split"><div class="words">{words(p, "DGG on your TV and phone")}</div>'
                 f'<div class="devices"><div class="tv">{wide[0]}</div>'
                 f'<div class="phone a">{tall[0]}</div><div class="phone b">{tall[1]}</div></div></div>')
     elif look == "touchbar":
@@ -85,8 +85,7 @@ def view(p, i):
                 f'<div class="extra">{"".join(s for s, _ in shots)}{install}</div></div>')
     else:
         heading = "Black Ops DS, recompiled" if look == "ds" else esc(p["name"])
-        hint = '<p class="try">Click anywhere to take a shot.</p>' if look == "ds" else ""
-        body = (f'<div class="split"><div class="words">{words(p, heading)}{hint}</div>'
+        body = (f'<div class="split"><div class="words">{words(p, heading)}</div>'
                 f'<div class="captures">{"".join(s for s, _ in shots)}</div></div>')
     nxt = PROJECTS[(i + 1) % len(PROJECTS)]
     return (f'<section class="view page {esc(look)}" id="{p["id"]}" data-title="{esc(p["short"])}">'
@@ -121,15 +120,47 @@ def social(name, shown, url):
     return f'<button type="button" data-copy="{esc(shown)}">{inner}</button>'
 
 
+def pixels(rows, colours):
+    """A little pixel picture from rows of letters; '.' is empty."""
+    cells = "".join(f'<rect x="{x}" y="{y}" width="1" height="1" fill="{colours[c]}"/>'
+                    for y, row in enumerate(rows) for x, c in enumerate(row) if c != ".")
+    return (f'<svg class="icon" viewBox="0 0 {len(rows[0])} {len(rows)}" shape-rendering="crispEdges" '
+            f'aria-hidden="true">{cells}</svg>')
+
+
+ICONS = {
+    # a kiwi fruit, cut in half
+    "skyblock": pixels(["...bbbbbb...", "..bggggggb..", ".bggkggkggb.", "bggggggggggb", "bgkgwwwwgkgb", "bgggwwwwgggb",
+                        "bgkgwwwwgkgb", "bggggggggggb", ".bggkggkggb.", "..bggggggb..", "...bbbbbb..."],
+                       {"b": "#7a5230", "g": "#8fce3c", "k": "#14180c", "w": "#f2f7d5"}),
+    # a game controller
+    "steam": pixels(["..cccccccc..", ".cccccccccc.", "cckcccccrccc", "ckkkcccrcrcc", "cckcccccrccc", "cccccccccccc",
+                     "cccc....cccc", ".cc......cc."], {"c": "#c7d5e0", "k": "#1b2838", "r": "#66c0f4"}),
+    # a sword
+    "osrs":pixels(["..........ss", ".........sls", "........sls.", ".......sls..", "......sls...", ".g...sls....",
+                    ".gg.sls.....", "..ggls......", "...gg.......", "..h.gg......", ".h...g......", "h..........."],
+                   {"s": "#8d949c", "l": "#e6ebf0", "g": "#d8a526", "h": "#7a4b25"}),
+}
+
+
+def game(look, name, who, url, stats, note):
+    numbers = "".join(f"<span><b>{esc(v)}</b>{esc(k)}</span>" for k, v in stats)
+    return (f'<a class="game {look}" href="{esc(url)}" rel="noopener">{ICONS.get(look, "")}'
+            f'<strong>{esc(name)}</strong><em>{esc(who)}</em>'
+            + (f'<span class="stats">{numbers}</span>' if numbers else "")
+            + f"<small>{esc(note)}</small></a>")
+
+
 def about():
     """Only what has been filled in. With nothing yet, there's no About section at all."""
-    paragraphs = "".join(f"<p>{esc(t)}</p>" for t in ABOUT if t)
-    facts = "".join(f"<div><dt>{esc(k)}</dt><dd>{age() if v == '{age}' else esc(v)}</dd></div>" for k, v in FACTS if v)
+    paragraphs = "".join(f"<p>{esc(t).replace('{age}', age())}</p>" for t in ABOUT if t)
     socials = "".join(social(*s) for s in SOCIALS)
-    if not (paragraphs or facts or socials):
+    games = "".join(game(*g) for g in GAMES)
+    if not (paragraphs or socials or games):
         return ""
-    return (f'<div class="about" id="about"><h2>About me</h2><div>{paragraphs}<dl>{facts}</dl>'
-            f'<div class="socials">{socials}</div></div></div>')
+    return (f'<div class="about" id="about"><div class="me"><h2>{esc(ABOUT_TITLE)}</h2>{paragraphs}'
+            f'<div class="socials">{socials}</div></div>'
+            f'<div class="play"><h3>{esc(GAMES_TITLE)}</h3><div class="games">{games}</div></div></div>')
 
 
 def build():

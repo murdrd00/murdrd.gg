@@ -11,20 +11,33 @@
 # ---- About you. Anything left as "" is simply left off the page.
 HEADLINE = "Things I've made."
 INTRO = "Apps and experiments for the TV, the phone, the Touch Bar and the PC."
-ABOUT = [
-    "I work in I.T. These are some of the things I've made.",
+ABOUT_TITLE = "Hey, I'm murdrd."
+ABOUT = [   # {age} is replaced with your age
+    "I'm {age}, from Virginia, and I work in I.T. by day.",
+    "Outside of that I like making things for whatever screen is in front of me: so far a TV, "
+    "a phone, a Touch Bar, and a Nintendo DS game that now runs on PC. Mostly it starts with "
+    "wanting something to exist and then finding out how hard it is.",
 ]
 BORN = (2001, 1, 17)   # year, month, day: the age on the page goes up by itself
-FACTS = [
-    ("Age", "{age}"),
-    ("Based in", "Virginia, USA"),
-    ("Work", "I.T."),
-    ("Contact", ""),
+
+# Games: (look, game, who, link, [(stat, value)...], small print)
+GAMES_TITLE = "When I'm not making things"
+GAMES = [
+    ("skyblock","Hypixel SkyBlock", "murdrd on Kiwi", "https://sky.shiiyu.moe/stats/murdrd/Kiwi/card",
+     [("SkyBlock level", "185"), ("Networth", "2.15B"), ("Farming", "60"), ("Skill average", "34.00")],
+     "From SkyCrypt, November 2026"),
+    ("osrs", "Old School RuneScape", "murdrd0", "https://wiseoldman.net/players/murdrd0/",
+     [("Combat", "113"), ("Total level", "845"), ("Attack", "97"), ("Strength", "97")],
+     "From Wise Old Man, November 2026"),
+    ("steam", "Steam", "murdrd", "https://steamcommunity.com/id/murdrd/",
+     [("Level", "31"), ("Games", "131"), ("Badges", "25"), ("Hours in Lossless Scaling", "281")],
+     "Lately: Lossless Scaling, Rise of the Tomb Raider, Viscera Cleanup Detail. From Steam, November 2026"),
 ]
 # (name, what to show, link). With no link, clicking copies the name instead.
 SOCIALS = [
     ("X", "murdrd00", "https://x.com/murdrd00"),
     ("YouTube", "@murdrd", "https://www.youtube.com/@murdrd"),
+    ("SoundCloud", "murdrd", "https://soundcloud.com/murdrd"),
     ("destiny.gg", "murdrd", "https://www.destiny.gg/u/murdrd"),
     ("Discord", "murdrd", ""),
 ]

@@ -2,5 +2,8 @@
 __pycache__/
 .claude/
 
+# Saved stats pictures: kept locally, not shown on the site
+assets/*-card.png
+
 # Earlier designs, kept locally
 *-version.html
