@@ -661,9 +661,6 @@ function chat(x, y, finger) {
   var t = under("emote", x, y, finger);
   if (t) {
     t.count++;
-    var copy = el("", x, y); copy.appendChild(emote(t.name));   // another one joins the pile
-    var dx = (Math.random() - .5) * 300, turn = (Math.random() - .5) * 60;
-    fly(copy, [{ transform: at(x, y, 1), opacity: 1 }, { transform: at(x + dx, y - 110 - Math.random() * 170, 1, turn), opacity: 0 }], 1100);
   } else {
     var name = NAMES[(Math.random() * NAMES.length) | 0];
     if (name === lastName) name = NAMES[(NAMES.indexOf(name) + 1) % NAMES.length];
@@ -690,15 +687,26 @@ function chat(x, y, finger) {
 }
 
 // Black Ops: a hit marker and some points.
+// Four white hit markers in one spot, and the fifth is red and scores: the kill. Click somewhere else and it starts over.
+var spot = null;
 function shoot(x, y) {
+  if (!(spot && Math.hypot(x - spot.x, y - spot.y) <= 28)) spot = { x: x, y: y, count: 0 };
+  var s = spot;
+  s.count++;
+  clearTimeout(s.timer);
+  s.timer = setTimeout(function () { if (spot === s) spot = null; }, LINGER);
+  var kill = s.count >= 5;
+  if (kill) { clearTimeout(s.timer); spot = null; }
   var mark = el("mark", x, y);
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (d) {
     var line = document.createElement("i");
+    if (kill) line.style.background = "#e8262d";
     line.style.transform = "translate(" + d[0] * 13 + "px," + d[1] * 13 + "px) rotate(" + (d[0] * d[1] * 45) + "deg)";
     mark.appendChild(line);
   });
   fly(mark, [{ transform: "translate(" + x + "px," + y + "px) scale(1.5)", opacity: 1 }, { transform: "translate(" + x + "px," + y + "px) scale(1)", opacity: 1, offset: .25 },
     { transform: "translate(" + x + "px," + y + "px) scale(1)", opacity: 0 }], 450);
+  if (!kill) return;   // points are for the kill
   var points = el("score", x, y); points.textContent = "+200";
   fly(points, [{ transform: at(x + 34, y - 18, 1), opacity: 1 }, { transform: at(x + 44, y - 74, 1), opacity: 0 }], 800);
 }
