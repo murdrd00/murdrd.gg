@@ -12,6 +12,17 @@
 :root[data-view="dgg"] { --bg: #070a14; --card: #121829; --soft: #9aa6c4; --accent: #56a8f5; }
 :root[data-view="touchbar"] { --bg: #17110f; --card: #241b18; --soft: #bba9a2; --accent: #e8825f; }
 :root[data-view="cod"] { --bg: #11130b; --card: #1d2012; --soft: #adb095; --accent: #f2a516; }
+/* light: the same site on paper; each project keeps a tint of its own */
+:root[data-theme="light"] { --bg: #fbfbfd; --card: #eceef3; --ink: #17181c; --soft: #595d68; --accent: #17181c; color-scheme: light; }
+:root[data-theme="light"][data-view="dgg"] { --bg: #f1f6ff; --card: #dfe9fb; --soft: #4d5a77; --accent: #1766c9; }
+:root[data-theme="light"][data-view="touchbar"] { --bg: #fff6f1; --card: #f8e3d8; --soft: #755a4f; --accent: #b4502b; }
+:root[data-theme="light"][data-view="cod"] { --bg: #fffaee; --card: #f6ebcd; --soft: #6e6444; --accent: #8f5f00; }
+/* these stay dark things on a light page, so their lettering stays light */
+.tile.tv { color: #f5f5f7; }
+.game { color: #f5f5f7; }
+.install { color: #f5f5f7; }
+.mode { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--card); font-size: 18px; }
+header .menu { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 html { -webkit-text-size-adjust: 100%; }
 body { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
   font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -24,6 +35,10 @@ img, canvas { display: block; max-width: 100%; height: auto; user-select: none; 
 
 header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 24px; padding-block: 22px; }
 header .name { font-weight: 700; font-size: 1.1rem; }
+@media (max-width: 700px) {
+  header { position: relative; }
+  header .mode { position: absolute; right: 0; top: 18px; }
+}
 nav { display: flex; flex-wrap: wrap; gap: 4px; }
 nav a { padding: 5px 13px; border-radius: 99px; font-size: .92rem; color: var(--soft); }
 nav a:hover { color: var(--ink); }
@@ -176,12 +191,20 @@ body { position: relative; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 {{SIM_CSS}}</style>
-<script>document.documentElement.className = "js";</script>
+<script>
+  document.documentElement.className = "js";
+  // light or dark before anything is drawn: your choice if you've made one, otherwise the device's
+  (function () {
+    var saved; try { saved = localStorage.getItem("theme"); } catch (e) {}
+    document.documentElement.setAttribute("data-theme", saved || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+  })();
+</script>
 </head>
 <body>
 <header class="wrap">
   <a class="name" href="#">{{HANDLE}}</a>
-  <nav aria-label="Pages"><a href="#">Home</a>{{NAV}}<a href="#about">About</a><a href="{{GITHUB}}">GitHub</a></nav>
+  <div class="menu"><nav aria-label="Pages"><a href="#">Home</a>{{NAV}}<a href="#about">About</a><a href="{{GITHUB}}">GitHub</a></nav>
+  <button type="button" class="mode"></button></div>
 </header>
 
 <main>
@@ -379,7 +402,7 @@ addEventListener("pointercancel", function () { down = null; });
 addEventListener("pointerup", function (e) {
   var d = down; down = null;
   if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
-  if (e.button || e.target.closest("a, button, code, canvas, header, footer, .install, .sim")) return;
+  if (e.button || e.target.closest("a, button, code, canvas, header, footer, .install, .sim, .tv-wrap")) return;
   var view = $(".view.on");
   if (!view) return;
   var x = e.pageX, y = e.pageY, finger = e.pointerType === "touch";
@@ -448,7 +471,28 @@ if (steam && location.protocol !== "file:") getJSON("stats.json").then(function 
   }
 }).catch(function () {});
 
-{{SIM_JS}}// ---------------------------------------------------------------- copy
+{{SIM_JS}}// ---------------------------------------------------------------- light and dark
+(function () {
+  var button = $(".mode"), device = matchMedia("(prefers-color-scheme: light)");
+  function show() {
+    var light = root.getAttribute("data-theme") === "light";
+    button.textContent = ""; button.appendChild(icon(light ? "moon" : "sun"));
+    button.title = light ? "Dark mode" : "Light mode"; button.setAttribute("aria-label", button.title);
+  }
+  function set(theme) { root.setAttribute("data-theme", theme); show(); dispatchEvent(new Event("themechange")); }
+  button.addEventListener("click", function () {
+    var next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+    try { localStorage.setItem("theme", next); } catch (e) {}
+    set(next);
+  });
+  device.addEventListener("change", function () {
+    var saved; try { saved = localStorage.getItem("theme"); } catch (e) {}
+    if (!saved) set(device.matches ? "light" : "dark");
+  });
+  show();
+})();
+
+// ---------------------------------------------------------------- copy
 $$(".copy").forEach(function (b) {
   b.addEventListener("click", function () {
     var code = b.parentNode.querySelector("code");

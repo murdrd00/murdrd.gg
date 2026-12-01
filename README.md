@@ -12,9 +12,9 @@ The DGG pages are about unofficial fan apps, not affiliated with destiny.gg. Emo
 
 Clawd's frames are drawn by [Touchbar Claude](https://github.com/murdrd00/touchbar-claude), which is based on [nokzon/touchbar-claude](https://github.com/nokzon/touchbar-claude).
 
-## The phone demo
+## The app demos
 
-`sim.js` and `sim.css` are a tap-around copy of the DGG iPhone app with made-up chat. It doesn't talk to destiny.gg.
+`sim.js` and `sim.css` are tap-around copies of the DGG Apple TV and iPhone apps, sharing one made-up chat. They don't talk to destiny.gg; emotes in the drawer beyond the built-in few load from its CDN.
 
 ## Live stats
 

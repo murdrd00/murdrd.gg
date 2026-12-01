@@ -69,7 +69,6 @@ PROJECTS = [
                   "An unofficial fan project, not affiliated with destiny.gg.",
         "points": [
             "Chat with emotes, flairs, combos and polls",
-            "Switch embeds with a swipe",
             "Video beside chat when you turn the phone sideways",
             "Audio only, for the lock screen and the car",
         ],

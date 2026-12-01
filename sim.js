@@ -1,17 +1,32 @@
 // ---------------------------------------------------------------- the DGG iPhone app, on the page
-// A copy of the app you can tap around, with made-up chat. Nothing here talks to destiny.gg.
+// Copies of the iPhone and Apple TV apps with one made-up chat between them. Nothing here talks to destiny.gg.
+// (Only the emote pictures you haven't seen yet are fetched, from destiny.gg, when the drawer shows them.)
 var SAMPLE = [["bluecheese", "blue", "watching this on my phone DankWave"], ["lurker", "blue", "wait this is native?? OOOO", 1],
-  ["sidequest", "grey", "AngelThump AngelThump"], ["porchlight", "teal", "swiping between embeds feels so good"],
+  ["sidequest", "grey", "AngelThump AngelThump"], ["porchlight", "teal", "hopping between embeds is so quick"],
   ["halfdome", "leaf", "way less delay than the website", 1], ["sofaking", "blue", ">still using the website"],
-  ["chatter42", "grey", "nightowl are you on the app yet DinkDonk", 0, 1], ["couchpotato", "pink", "just signed in DankWave"],
+  ["chatter42", "grey", "who else is on the TV app DinkDonk"], ["couchpotato", "pink", "just signed in DankWave"],
   ["livingroom", "grey", "chat fits so well FISHIES", 1], ["remotecontrol", "rainbow", "emotes even animate OOOO"],
   ["nightowl", "blue", "posting this from the app AngelThump"], ["sidequest", "grey", "best seat in the house MotherFuckinGame"],
   ["bluecheese", "blue", "audio only in the car DankWave"], ["porchlight", "teal", "CINEMA movie night"],
   ["lurker", "blue", "OMEGALUL no shot", 1], ["halfdome", "leaf", "who put this on"]];
-var EMBEDS = [["Destiny", "69,400"], ["anythingelse", "636"], ["dggJams", "3"]];
+var EMBEDS = [["Destiny", "69,420", "memein' and streamin'"], ["anythingelse", "636", "News & Politics - Something Else?"], ["dggJams", "3", "DGG Radio"]];
+var CONNECTED = "69,420";
 var COMBOS = ["AngelThump", "OOOO", "FISHIES", "DankWave"];
-var STILL = "{{STILL}}";
-var sims = [], light = false;
+var STILLS = ["{{STILL0}}", "{{STILL1}}", "{{STILL2}}"];
+var ALL = {{EMOTE_LIST}}, BY_NAME = {};   // every emote on the site: name, file, width, height
+ALL.forEach(function (e) { BY_NAME[e[0]] = e; });
+var CDN = "https://cdn.destiny.gg/4.68.0/emotes/";
+var sims = [], tvs = [], log = [], light = false;
+
+// an emote by name: the ones built into the page, or the rest from destiny.gg when first shown
+function face(name) {
+  if (Object.prototype.hasOwnProperty.call(EMOTES, name)) return emote(name);
+  var e = BY_NAME[name], n = document.createElement("span");
+  n.className = "emote"; n.setAttribute("data-name", name);
+  n.style.cssText = "width:" + e[2] + "px;height:" + e[3] + "px;background-image:url(" + CDN + e[1] + ")";
+  return n;
+}
+function known(name) { return Object.prototype.hasOwnProperty.call(EMOTES, name) || Object.prototype.hasOwnProperty.call(BY_NAME, name); }
 
 // Icons drawn to look like the ones the app uses.
 function icon(name) {
@@ -54,41 +69,54 @@ function key(parent, cls, label, picture, fn) {   // a button, usually just an i
 function chatText(into, text) {   // chat text, with emote names turned into the real emotes, as the site does
   text.split(/(\s+)/).forEach(function (part) {
     if (!part) return;
-    if (Object.prototype.hasOwnProperty.call(EMOTES, part)) into.appendChild(emote(part));
+    if (known(part)) into.appendChild(face(part));
     else into.appendChild(document.createTextNode(part));
   });
 }
 function clock(d) { return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
 
+function lineFor(m) {
+  var line;
+  if (m.combo) {
+    line = make("div", "line combo-line"); line.appendChild(face(m.combo)); add(line, "span", "n", "x" + m.count);
+    return line;
+  }
+  line = make("div", "line"); line.setAttribute("data-who", m[0]);
+  if (m[3]) line.appendChild(document.createTextNode("🌊 "));
+  var nick = add(line, "span", "nick" + (m[1] === "rainbow" ? " rainbow" : ""), m[0]);
+  if (m[1] !== "rainbow") nick.style.color = "var(--" + m[1] + ")";
+  line.appendChild(document.createTextNode(": "));
+  chatText(add(line, "span", m[2].charAt(0) === ">" ? "quote" : "said"), m[2]);
+  return line;
+}
+// something said: every screen on the page gets it, since they're all the same chat
+function broadcast(m) {
+  var entry = m.combo ? { combo: m.combo, count: m.count } : m;
+  log.push(entry); if (log.length > 20) log.shift();
+  sims.concat(tvs).forEach(function (screen) { screen.say(entry); });
+  return entry;
+}
+
 function Phone(host, mini) {
   var me = this;
-  this.mini = mini; this.next = 0; this.on = null; this.highlighted = {}; this.ignored = {}; this.history = {};
+  this.mini = mini; this.on = null; this.highlighted = {}; this.ignored = {}; this.history = {};
   var sim = add(host, "div", "sim"), screen = add(sim, "div", "screen");
   this.node = sim;
-  add(screen, "div", "island");
-  add(screen, "div", "status-bar", "9:41");
+  add(sim, "div", "island");   // part of the handset, so it turns with it
+  this.time = add(add(screen, "div", "status-bar"), "span");
 
   // the picture, with the app's controls on it
   this.video = add(screen, "div", "video");
   this.picture = add(this.video, "div", "picture");
+  this.latency = add(this.video, "span", "latency", "1.6s");
   var controls = add(this.video, "div", "controls");
   key(controls, "round close", "Close the stream", "x", function () { me.close(); });
   key(controls, "round listen", "Audio only", "phones", function () { me.node.classList.add("listening"); me.node.classList.remove("watching", "sideways"); me.bottom(); });
   this.pauser = key(controls, "centre", "Pause", "pause", function () { me.pause(!me.node.classList.contains("paused")); });
   this.video.addEventListener("click", function () {   // controls show on a tap and leave after a few seconds, as in the app
-    if (me.dragged) return;
     clearTimeout(me.hiding);
     if (me.node.classList.toggle("controlling")) me.hiding = setTimeout(function () { me.node.classList.remove("controlling"); }, 4000);
   });
-  this.video.addEventListener("pointerdown", function (e) { me.from = e.clientX; me.dragged = false; });
-  this.video.addEventListener("pointerup", function (e) {   // drag the picture to switch embeds, as in the app
-    var by = e.clientX - me.from;
-    if (Math.abs(by) < 40) return;
-    me.dragged = true;
-    var n = EMBEDS.length;
-    me.watch((me.on + (by < 0 ? 1 : n - 1)) % n, by < 0 ? 1 : -1);
-  });
-
   var column = add(screen, "div", "column");
   var audio = add(column, "div", "audio");
   key(audio, "chip-round", "Stop listening", "x", function () { me.close(); });
@@ -99,13 +127,13 @@ function Phone(host, mini) {
   back.appendChild(document.createTextNode("Video"));
 
   var strip = add(column, "div", "strip");
-  var pills = add(strip, "div", "pills");
+  var pills = this.strip = add(strip, "div", "pills");
   this.pills = EMBEDS.map(function (e, i) {
     var p = key(pills, "pill", "", null, function () { me.watch(i); });
     add(p, "span", "kick"); p.appendChild(document.createTextNode(e[0])); add(p, "small", "", e[1]);
     return p;
   });
-  this.total = add(strip, "span", "count", "1,739");
+  add(strip, "span", "count", CONNECTED);
   key(strip, "gear", "Settings", "gear", function () { me.settings(); });
 
   // a poll, running
@@ -135,10 +163,9 @@ function Phone(host, mini) {
     e.preventDefault();
     var text = me.input.value.trim();
     if (!text) return;
-    me.say(["you", "blue", text]); me.input.value = ""; me.typing(); me.tray(false); me.bottom(true);
+    broadcast(["you", "blue", text]); me.input.value = ""; me.typing(); me.tray(false); me.bottom(true);
   });
-  var tray = add(column, "div", "tray");
-  Object.keys(EMOTES).forEach(function (name) { key(tray, "", name, null, function () { me.insert(name); }).appendChild(emote(name)); });
+  this.drawer = add(column, "div", "tray");   // filled the first time it opens
 
   // sheets that slide up over the app
   this.shade = add(screen, "div", "shade");
@@ -148,9 +175,9 @@ function Phone(host, mini) {
 
   if (mini) { Array.prototype.forEach.call(sim.querySelectorAll("button, input"), function (n) { n.tabIndex = -1; }); }
   else this.node.classList.add("polling");
-  for (var i = 0; i < 14; i++) this.say(SAMPLE[this.next++ % SAMPLE.length]);
-  this.say({ combo: "AngelThump", count: 12 });
-  this.theme();
+  this.options_ = { darken: true, hold: false, latency: false, background: true, pip: true, minimize: true, hosts: true, cushion: false, volume: true, size: 13 };
+  log.forEach(function (m) { me.say(m); });
+  this.theme(); this.tell();
 }
 
 Phone.prototype.bottom = function (force) {
@@ -158,29 +185,28 @@ Phone.prototype.bottom = function (force) {
   if (force || l.scrollHeight - l.scrollTop - l.clientHeight < 120) l.scrollTop = l.scrollHeight;
 };
 Phone.prototype.say = function (m) {
-  var me = this, line;
-  var near = this.lines.scrollHeight - this.lines.scrollTop - this.lines.clientHeight < 60;
-  if (m.combo) {
-    line = make("div", "line combo-line"); line.appendChild(emote(m.combo)); add(line, "span", "n", "x" + m.count);
-  } else {
-    var who = m[0];
-    (this.history[who] = this.history[who] || []).unshift({ at: new Date(), text: m[2] });
-    this.history[who].length = Math.min(this.history[who].length, 6);
-    if (this.ignored[who]) return null;
-    line = make("div", "line" + (m[4] ? " mention" : "") + (this.highlighted[who] ? " lit" : ""));
-    line.setAttribute("data-who", who);
-    if (m[3]) line.appendChild(document.createTextNode("🌊 "));
-    var nick = key(line, "nick" + (m[1] === "rainbow" ? " rainbow" : ""), "", null, function () { me.user(who, m); });
-    nick.textContent = who;
-    if (m[1] !== "rainbow") nick.style.color = "var(--" + m[1] + ")";
-    if (this.mini) nick.tabIndex = -1;
-    line.appendChild(document.createTextNode(": "));
-    chatText(add(line, "span", m[2].charAt(0) === ">" ? "quote" : "said"), m[2]);
+  var me = this, near = this.lines.scrollHeight - this.lines.scrollTop - this.lines.clientHeight < 60;
+  if (!m.combo) {
+    (this.history[m[0]] = this.history[m[0]] || []).unshift({ at: new Date(), text: m[2] });
+    this.history[m[0]].length = Math.min(this.history[m[0]].length, 6);
+    if (this.ignored[m[0]]) return;
+  }
+  var line = lineFor(m);
+  if (m.combo) { m.lines = m.lines || []; m.lines.push(line); }
+  else {
+    if (this.highlighted[m[0]]) line.classList.add("lit");
+    var nick = $(".nick", line);
+    var button = make("button", nick.className, nick.textContent);
+    button.type = "button"; button.style.color = nick.style.color; if (this.mini) button.tabIndex = -1;
+    button.addEventListener("click", function () { me.user(m[0], m); });
+    line.replaceChild(button, nick);
   }
   this.lines.appendChild(line);
   while (this.lines.children.length > 60) this.lines.removeChild(this.lines.firstChild);
   if (near) this.lines.scrollTop = this.lines.scrollHeight;
-  return line;
+};
+Phone.prototype.tell = function () {   // the time on the phone is the visitor's own
+  this.time.textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s?[AP]\.?M\.?/i, "");
 };
 Phone.prototype.count = function (votes) {
   this.votes.textContent = votes + " votes";
@@ -189,19 +215,23 @@ Phone.prototype.count = function (votes) {
     o.bar.style.setProperty("--share", o.share + "%");
   });
 };
-Phone.prototype.watch = function (i, slide) {
+Phone.prototype.watch = function (i) {
   this.on = i;
-  this.node.classList.remove("listening", "paused");
-  this.node.classList.add("watching");
+  var listening = this.node.classList.contains("listening");
+  this.node.classList.remove("paused");
+  if (!listening) this.node.classList.add("watching");
   this.pause(false);
   this.picture.textContent = "";
-  var face = add(this.picture, "div", "frame frame" + i);
-  if (i === 0) { var img = add(face, "img"); img.src = STILL; img.alt = ""; img.draggable = false; }
-  else add(face, "span", "", i === 1 ? "anythingelse" : "♪ DGG Radio");
+  var img = add(this.picture, "img"); img.src = STILLS[i]; img.alt = EMBEDS[i][0]; img.draggable = false;
   this.pills.forEach(function (p, n) { p.setAttribute("aria-pressed", n === i); });
   this.audioName.textContent = EMBEDS[i][0];
-  if (slide && !still) face.animate([{ transform: "translateX(" + slide * 100 + "%)" }, { transform: "translateX(0)" }], { duration: 240, easing: "ease-out" });
+  this.reveal();
   this.bottom();
+};
+/* slide the row of embeds so the chosen one, and the one after it, can be seen */
+Phone.prototype.reveal = function () {
+  var pill = this.pills[this.on || 0], strip = this.strip;
+  strip.scrollTo({ left: pill.offsetLeft - (strip.clientWidth - pill.offsetWidth) / 2, behavior: still ? "auto" : "smooth" });
 };
 Phone.prototype.pause = function (on) {
   this.node.classList.toggle("paused", on);
@@ -229,12 +259,17 @@ Phone.prototype.typing = function () {   // suggestions as you type, and the sen
   this.node.classList.toggle("drafting", !!this.input.value.trim());
   this.suggest.textContent = "";
   if (word.length < 2) return;
-  Object.keys(EMOTES).filter(function (n) { return n.toLowerCase().indexOf(word) === 0; }).forEach(function (name) {
-    var b = key(me.suggest, "", "", null, function () { me.insert(name, true); me.input.focus(); });
-    b.appendChild(emote(name)); b.appendChild(document.createTextNode(name));
-  });
+  ALL.map(function (e) { return e[0]; }).filter(function (n) { return n.toLowerCase().indexOf(word) === 0 && n.toLowerCase() !== word; })
+    .slice(0, 12).forEach(function (name) {
+      var b = key(me.suggest, "", "", null, function () { me.insert(name, true); me.input.focus(); });
+      b.appendChild(face(name)); b.appendChild(document.createTextNode(name));
+    });
 };
 Phone.prototype.tray = function (open) {
+  var me = this;
+  if (open && !this.drawer.firstChild) ALL.forEach(function (e) {
+    key(me.drawer, "", e[0], null, function () { me.insert(e[0]); }).appendChild(face(e[0]));
+  });
   this.node.classList.toggle("traying", open);
   this.face.textContent = ""; this.face.appendChild(icon(open ? "keys" : "smile"));
   this.bottom(true);
@@ -288,68 +323,149 @@ Phone.prototype.user = function (who, m) {
   this.node.classList.add("sheeted");
 };
 Phone.prototype.settings = function () {
-  var me = this, s = this.sheet;
+  var me = this, s = this.sheet, set = this.options_, was = s.className === "sheet settings" ? s.scrollTop : 0;
   s.textContent = ""; s.className = "sheet settings";
-  add(s, "div", "grabber");
-  var head = add(s, "div", "head", "Settings");
+  var head = add(s, "div", "head");
+  add(head, "b", "", "Settings");
   key(head, "done", "", null, function () { me.dismiss(); }).textContent = "Done";
-  function row(label, value, fn) {
-    var b = key(s, "row", "", null, fn);
-    add(b, "span", "", label); add(b, "span", "", value);
+  function group(title) { if (title) add(s, "div", "title", title); return add(s, "div", "group"); }
+  function foot(text) { add(s, "p", "foot", text); }
+  function toggle(box, label, name) {
+    var b = key(box, "row", "", null, function () { set[name] = !set[name]; me.apply(); me.settings(); });
+    b.setAttribute("role", "switch"); b.setAttribute("aria-checked", set[name]);
+    add(b, "span", "", label); add(b, "i", "switch");
   }
-  row("Appearance", light ? "Light" : "Dark", function () { setLight(!light); me.settings(); });
-  row("Poll", this.node.classList.contains("polling") ? "Showing" : "Closed", function () { me.node.classList.toggle("polling"); me.settings(); me.bottom(); });
-  add(s, "p", "note", "A demo of the app with made-up chat. There's no sign-in and nothing is sent.");
+  var account = group("Account");
+  add(account, "div", "row dim", "Login Key");
+  add(account, "div", "row dim", "Sign in");
+  key(account, "row link", "", null, function () { me.note("The app opens destiny.gg here"); }).textContent = "Get a Login Key";
+  foot("From destiny.gg, under Profile then Developer. Kept in the Keychain.");
+  var chat = group("Chat"), size = add(chat, "div", "row");
+  add(size, "span", "", "Text size");
+  var step = add(size, "span", "stepper");
+  key(step, "", "Smaller text", null, function () { set.size = Math.max(12, set.size - 1); me.apply(); me.settings(); }).textContent = "−";
+  add(step, "b", "", String(set.size));
+  key(step, "", "Larger text", null, function () { set.size = Math.min(22, set.size + 1); me.apply(); me.settings(); }).textContent = "+";
+  toggle(chat, "Darken other embeds' chat", "darken");
+  toggle(chat, "Hold to send", "hold");
+  var streams = group("Streams");
+  [["Latency counter", "latency"], ["Keep playing in the background", "background"], ["Picture in Picture on leaving", "pip"],
+   ["Minimize latency", "minimize"], ["Follow hosts", "hosts"], ["Extra buffer on mobile data", "cushion"],
+   ["Auto volume in audio only", "volume"]].forEach(function (r) { toggle(streams, r[0], r[1]); });
+  foot("Minimize latency is Kick only. Extra buffer plays about 20 seconds behind on mobile data to ride out dead spots. Auto volume is Kick and Twitch.");
+  var about = group("About"), version = add(about, "div", "row");
+  add(version, "span", "", "Version"); add(version, "span", "value", "{{VERSION}}");
+  s.scrollTop = was;
   this.node.classList.add("sheeted");
+};
+Phone.prototype.apply = function () {
+  this.lines.style.fontSize = this.options_.size + "px";
+  this.node.classList.toggle("timing", this.options_.latency);
+  this.bottom(true);
 };
 Phone.prototype.theme = function () { this.node.classList.toggle("light", !this.mini && light); };
 
+function TV(host) {
+  var me = this;
+  var wrap = add(host, "div", "tv-wrap"), view = add(wrap, "div", "tv-screen");
+  this.node = wrap; this.on = null;
+  this.back = add(view, "img", "tv-backdrop"); this.back.src = STILLS[0]; this.back.alt = "";
+  var home = add(view, "div", "tv-home"), list = add(home, "div", "tv-panel tv-list");
+  var head = add(list, "div", "tv-head");
+  add(head, "b", "", "Live now"); add(head, "small", "", String(EMBEDS.length));
+  add(head, "span", "tv-button", "↻ Refresh");
+  add(head, "span", "tv-button round").appendChild(icon("gear"));
+  this.rows = EMBEDS.map(function (e, i) {
+    var row = key(list, "tv-row", "", null, function () { me.watch(i); });
+    var thumb = add(row, "img"); thumb.src = STILLS[i]; thumb.alt = "";
+    var text = add(row, "span", "tv-text"), top = add(text, "span", "tv-top");
+    add(top, "span", "kick"); add(top, "b", "", e[0]); add(top, "em", "", e[1]);
+    add(text, "span", "tv-title", e[2]);
+    row.addEventListener("mouseenter", function () { me.focus(i); });
+    return row;
+  });
+  this.focus(0);
+  var bar = add(view, "div", "tv-pills");
+  this.pills = EMBEDS.map(function (e, i) {
+    var pill = key(bar, "", "", null, function () { me.watch(i); });
+    add(pill, "span", "kick"); pill.appendChild(document.createTextNode(e[0] + " ")); add(pill, "small", "", e[1]);
+    return pill;
+  });
+  add(view, "span", "tv-latency", "1.6s");
+  key(view, "tv-menu", "Back to the list", null, function () { me.home(); }).textContent = "‹ Back";
+  var chat = add(view, "div", "tv-panel tv-chat");
+  add(chat, "div", "tv-connected", CONNECTED + " connected");
+  this.lines = add(chat, "div", "tv-lines");
+  log.forEach(function (m) { me.say(m); });
+  function fit() { if (wrap.clientWidth) view.style.transform = "scale(" + wrap.clientWidth / 960 + ")"; me.lines.scrollTop = me.lines.scrollHeight; }
+  new ResizeObserver(fit).observe(wrap);
+}
+TV.prototype.say = function (m) {
+  var line = lineFor(m);
+  if (m.combo) { m.lines = m.lines || []; m.lines.push(line); }
+  this.lines.appendChild(line);
+  while (this.lines.children.length > 30) this.lines.removeChild(this.lines.firstChild);
+  this.lines.scrollTop = this.lines.scrollHeight;
+};
+TV.prototype.focus = function (i) { this.rows.forEach(function (r, n) { r.classList.toggle("focused", n === i); }); };
+TV.prototype.watch = function (i) {
+  this.on = i; this.back.src = STILLS[i]; this.node.classList.add("playing"); this.focus(i);
+  this.pills.forEach(function (p, n) { p.setAttribute("aria-pressed", n === i); });
+};
+TV.prototype.home = function () { this.node.classList.remove("playing"); };
+
+// the phone follows the site's light or dark
 function setLight(on) {
   light = on;
   sims.forEach(function (p) { p.theme(); });
-  $$(".theme").forEach(function (b) {
-    b.textContent = ""; b.appendChild(icon(light ? "moon" : "sun"));
-    b.setAttribute("aria-label", light ? "Dark mode" : "Light mode"); b.title = light ? "Dark mode" : "Light mode";
-  });
 }
 
+for (var seed = 0; seed < 14; seed++) log.push(SAMPLE[seed % SAMPLE.length]);
+log.push({ combo: "AngelThump", count: 12 });
+var upNext = 14;
 $$("[data-phone]").forEach(function (host) {
   var mini = host.getAttribute("data-phone") === "mini";
   var p = new Phone(host, mini);
   sims.push(p);
   if (mini) return;
-  $$(".turn", host.parentNode.parentNode).forEach(function (b) {
+  var demo = host.closest(".demo");
+  $$(".turn", demo).forEach(function (b) {
     b.appendChild(icon("rotate"));
     b.addEventListener("click", function () {
-      if (p.node.classList.toggle("sideways")) { p.dismiss(); p.watch(p.on === null ? 0 : p.on); }
-      p.bottom(true);
-      setTimeout(function () { p.bottom(true); }, 480);
+      var node = p.node, page = host.closest(".devices-row");
+      node.classList.add("turning");   // the picture ducks out while the handset turns
+      setTimeout(function () {
+        var on = node.classList.toggle("sideways");
+        if (page) page.classList.toggle("turned", on);
+        if (on) { p.dismiss(); if (p.on === null) p.watch(0); }
+      }, 160);
+      setTimeout(function () { node.classList.remove("turning"); p.reveal(); p.bottom(true); }, 620);
     });
   });
 });
-$$(".theme").forEach(function (b) { b.addEventListener("click", function () { setLight(!light); }); });
-setLight(false);
+$$("[data-tv]").forEach(function (host) { tvs.push(new TV(host)); });
+setLight(document.documentElement.getAttribute("data-theme") === "light");
+addEventListener("themechange", function () { setLight(document.documentElement.getAttribute("data-theme") === "light"); });
 
-// chat keeps moving, and now and then a combo builds, but only on a phone you can see
+// one chat for every screen; a combo builds now and then
 var beat = 0, growing = null;
 setInterval(function () {
   beat++;
-  sims.forEach(function (p) {
-    p.timer.style.setProperty("--share", 100 - (beat % 100) + "%");
-    if (!p.node.offsetParent || document.hidden) return;
-    if (beat % 60 === 20) { p.combo = p.say({ combo: COMBOS[(beat / 60 | 0) % COMBOS.length], count: 2 }); p.comboCount = 2; }
-    else if (p.combo && p.combo === p.lines.lastChild && p.comboCount < 24) {
-      p.comboCount += 2;
-      var n = $(".n", p.combo);
-      n.textContent = "x" + p.comboCount;
+  if (document.hidden) return;
+  sims.forEach(function (p) { p.timer.style.setProperty("--share", 100 - (beat % 100) + "%"); if (beat % 25 === 0) p.tell(); });
+  if (beat % 60 === 20) growing = broadcast({ combo: COMBOS[(beat / 60 | 0) % COMBOS.length], count: 2 });
+  else if (growing && growing === log[log.length - 1] && growing.count < 24) {
+    growing.count += 2;
+    (growing.lines || []).forEach(function (line) {
+      if (!line.isConnected) return;
+      var n = $(".n", line);
+      n.textContent = "x" + growing.count;
       if (!still) n.animate([{ transform: "scale(1.3)" }, { transform: "scale(1)" }], { duration: 140 });
-    } else if (beat % 7 === 0) {
-      p.say(SAMPLE[p.next++ % SAMPLE.length]);
-      p.total.textContent = (1739 + (beat % 23) - 11).toLocaleString("en-US");
-    }
-  });
+    });
+  } else if (beat % 7 === 0) broadcast(SAMPLE[upNext++ % SAMPLE.length]);
 }, 200);
-// a phone that was hidden when built has no height yet, so settle it at the newest line when shown
-addEventListener("hashchange", function () { setTimeout(function () { sims.forEach(function (p) { p.bottom(true); }); }, 260); });
-setTimeout(function () { sims.forEach(function (p) { p.bottom(true); }); }, 60);
+// a screen that was hidden when built has no height yet, so settle it at the newest line when shown
+function settle() { sims.concat(tvs).forEach(function (p) { p.lines.scrollTop = p.lines.scrollHeight; }); }
+addEventListener("hashchange", function () { setTimeout(settle, 260); });
+setTimeout(settle, 60);
 

@@ -40,12 +40,12 @@ def image(path, alt, cls=""):
             f'alt="{esc(alt)}" draggable="false">')
 
 
-def still():
-    """The picture playing in the phone demo: the video part of the iPhone screenshot."""
+def still(name, crop=()):
+    """A picture held on screen in the app demos."""
     with tempfile.TemporaryDirectory() as tmp:
         out = pathlib.Path(tmp) / "o.webp"
-        subprocess.run(["cwebp", "-quiet", "-q", "82", "-crop", "44", "159", "746", "420", "-resize", "560", "0",
-                        str(ROOT / "assets" / "shots" / "dgg_ios_watching.png"), "-o", str(out)], check=True)
+        subprocess.run(["cwebp", "-quiet", "-q", "80", *crop, "-resize", "640", "0", str(ROOT / "assets" / "shots" / name),
+                        "-o", str(out)], check=True)
         return uri(out)
 
 
@@ -78,13 +78,12 @@ def view(p):
     if p.get("soon"):
         body = f'<div class="soon"><h1>{esc(p["name"])}</h1><p>Coming soon.</p></div>'
     elif look == "tv":
-        wide = [s for s, a in shots if a.startswith("Apple TV")]
-        body = (f'<div class="split"><div class="words">{words(p, p["name"])}'
-                f'<div class="tv-shot">{wide[0]}<p>The Apple TV app</p></div></div>'
+        heading, details = words(p, p["name"]).split("<ul>", 1)
+        body = ('<div class="devices-row"><div data-tv></div>'
                 '<div class="demo"><div class="stage"><div data-phone="full"></div></div>'
-                '<div class="under"><button type="button" class="theme"></button>'
-                '<button type="button" class="turn" aria-label="Turn the phone" title="Turn the phone"></button></div>'
-                '<p class="demo-note">The iPhone app, with made-up chat.</p></div></div>')
+                '<div class="under"><button type="button" class="turn" aria-label="Turn the phone" title="Turn the phone"></button></div>'
+                '</div></div>'
+                f'<div class="about-apps"><div class="words">{heading}</div><div class="words"><ul>{details}</div></div>')
     elif look == "touchbar":
         acts = ["Read", "Search", "Edit", "Run tests", "Ask you", "Finish",
                 "Juggle", "Coffee", "Dance", "Shades", "Bubbles"]
@@ -110,9 +109,9 @@ def tile(p):
     look = p["look"]
     if p.get("soon"):
         art = '<span class="soon-mark">?</span>'
-    elif look == "tv":   # both apps: the TV picture with the phone (drawn by sim.js) in front
-        tv = next(image(path, "") for path, alt in p["shots"] if alt.startswith("Apple TV"))
-        art = f'<span class="suite">{tv}<span class="suite-phone" data-phone="mini" inert aria-hidden="true"></span></span>'
+    elif look == "tv":   # both apps, drawn by sim.js and sharing one chat
+        art = ('<span class="suite" inert aria-hidden="true"><span data-tv></span>'
+               '<span class="suite-phone" data-phone="mini"></span></span>')
     elif look == "touchbar":
         art = '<span class="mini"><canvas class="clawd mini" width="316" height="120"></canvas></span>'
     else:
@@ -215,7 +214,13 @@ def build():
     page = (ROOT / "template.html").read_text()
     # the web copy of the iPhone app lives in its own two files
     page = page.replace("{{SIM_CSS}}", (ROOT / "sim.css").read_text()).replace("{{SIM_JS}}", (ROOT / "sim.js").read_text())
-    page = page.replace("{{STILL}}", still())
+    # the stream (cut from the iPhone screenshot), then the other two embeds' start screens
+    stills = [still("dgg_ios_watching.png", ("-crop", "44", "159", "746", "420")),
+              still("frame_anythingelse.png"), still("frame_dggjams.png")]
+    for n, picture in enumerate(stills):
+        page = page.replace("{{STILL%d}}" % n, picture)
+    page = page.replace("{{EMOTE_LIST}}", (ROOT / "assets" / "emote-list.json").read_text())
+    page = page.replace("{{VERSION}}", "1.0")
     for key, value in {
         "HANDLE": esc(HANDLE),
         "GITHUB": esc(GITHUB),
