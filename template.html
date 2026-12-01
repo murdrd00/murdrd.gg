@@ -103,7 +103,6 @@ li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; h
 .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .button { padding: 8px 18px; border-radius: 99px; background: var(--accent); color: var(--bg); font-weight: 650; font-size: .95rem; }
 .status { margin-top: 16px; font-size: .85rem; color: var(--soft); }
-.next { align-self: flex-end; margin-top: 36px; font-weight: 650; border-bottom: 2px solid var(--accent); }
 
 .view { touch-action: manipulation; }   /* quick taps don't zoom the page */
 .page.tv, .page.ds { user-select: none; -webkit-user-select: none; }
@@ -127,7 +126,6 @@ li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; h
 
 .soon { text-align: center; padding-block: 8vh; }
 .soon p { margin-top: 18px; font-size: 1.5rem; font-weight: 650; color: var(--accent); }
-.page .soon + .next { align-self: center; }
 .peek.soon-mark { top: 42%; font-size: 9rem; font-weight: 800; line-height: 1; opacity: .35; }
 .captures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
 .captures img { width: 100%; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
@@ -138,10 +136,12 @@ footer { font-size: .88rem; color: var(--soft); padding-block: 18px 28px; displa
 body { position: relative; }
 #fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
 #fx > * { position: absolute; left: 0; top: 0; }
-.plant { background-repeat: no-repeat; image-rendering: pixelated; }
+.plant { background-repeat: no-repeat; image-rendering: pixelated; transition: opacity .4s; }
 .emote { display: block; background-repeat: no-repeat; image-rendering: auto; }
 /* the combo line, as destiny.gg styles it (from its chat stylesheet) */
-.combo { display: flex; align-items: center; white-space: nowrap; transition: opacity .4s; font: 16px/2em Roboto, Helvetica, "Trebuchet MS", Verdana, sans-serif; }
+.combo { white-space: nowrap; transition: opacity .4s; font: 16px/2em Roboto, Helvetica, "Trebuchet MS", Verdana, sans-serif; }
+.combo .chat-combo { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); }
+.combo.flip .chat-combo { left: auto; right: 100%; padding: 0 .6em 0 0; }
 .chat-combo { color: #dedede; display: inline-block; padding-left: .6em; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; }
 .chat-combo i { font-style: normal; display: inline-block; vertical-align: middle; }
 .chat-combo .count { font-size: 1.15em; letter-spacing: -.05em; font-weight: bold; }
@@ -216,7 +216,7 @@ function route(animate) {
     root.setAttribute("data-view", view.id);
     $$("nav a").forEach(function (a) { a.toggleAttribute("aria-current", a.getAttribute("href") === (view.id === "home" ? "#" : "#" + view.id)); });
     document.title = view.id === "home" ? "{{HANDLE}}" : view.getAttribute("data-title") + " — {{HANDLE}}";
-    fx.textContent = ""; combo = null; plants = [];
+    toys.slice().forEach(remove); fx.textContent = ""; lastName = null;
     var about = id === "about" && $("#about");   // About lives at the bottom of the main page
     if (about) {
       about.scrollIntoView();
@@ -232,7 +232,6 @@ function el(cls, x, y, tag) {
   var node = document.createElement(tag || "div");
   node.className = cls; node.style.transform = "translate(" + x + "px," + y + "px)";
   fx.appendChild(node);
-  while (fx.children.length > 60) fx.removeChild(fx.firstChild);
   return node;
 }
 function fly(node, frames, ms) {
@@ -242,7 +241,7 @@ function fly(node, frames, ms) {
 function at(x, y, scale, turn) { return "translate(" + x + "px," + y + "px) translate(-50%,-50%) scale(" + scale + ") rotate(" + (turn || 0) + "deg)"; }
 
 // DGG: an emote where you click. Keep clicking the same spot and it's the same emote, counting up.
-var EMOTES = {{EMOTES}}, NAMES = Object.keys(EMOTES), combo = null;
+var EMOTES = {{EMOTES}}, NAMES = Object.keys(EMOTES), lastName = null;
 Object.keys(EMOTES).forEach(function (n) { new Image().src = EMOTES[n][0]; });
 function emote(name) {   // at its own size, as chat shows it: any bigger and it goes soft
   var e = EMOTES[name], size = e[2], s = 1, node = document.createElement("span");
@@ -252,46 +251,60 @@ function emote(name) {   // at its own size, as chat shows it: any bigger and it
     { duration: e[3] * 55, iterations: Infinity, easing: "steps(" + e[3] + ")" });
   return node;
 }
-function finish(c) {   // "Hits" becomes "C-C-C-COMBO", then the line leaves
-  if (c.finished) return;
-  c.finished = true; clearTimeout(c.timer);
-  if (c.count > 1) c.text.classList.add("combo-complete");
-  var wait = c.count > 1 ? 3000 : 700;
-  setTimeout(function () { c.node.style.opacity = 0; setTimeout(function () { c.node.remove(); }, 420); }, wait);
+// Emotes and plants stay while you keep clicking them. Left alone, each lasts LINGER and then fades.
+var LINGER = 3500, FADE = 400, toys = [];
+function keep(t) {   // start, or restart, its time on the page
+  clearTimeout(t.fading); clearTimeout(t.leaving);
+  t.node.style.opacity = 1;
+  t.fading = setTimeout(function () {
+    t.node.style.opacity = 0;
+    t.leaving = setTimeout(function () { remove(t); }, FADE);
+  }, LINGER);
 }
-// "The same spot": a mouse has to be within 2px; a finger can't be, so it gets a thumb's width and a bit longer.
-function near(a, x, y, finger) { return Math.hypot(x - a.x, y - a.y) <= (finger ? 60 : 2); }
+function remove(t) {
+  clearTimeout(t.fading); clearTimeout(t.leaving); clearTimeout(t.settle);
+  t.node.remove();
+  if (toys.indexOf(t) >= 0) toys.splice(toys.indexOf(t), 1);
+}
+// The emote or plant under the pointer, newest first. A mouse has to be on it; a finger gets room around it.
+function under(kind, x, y, finger) {
+  var room = finger ? 24 : 2;
+  for (var i = toys.length - 1; i >= 0; i--) {
+    var t = toys[i], b = t.kind === kind && t.box();
+    if (b && x >= b.left - room && x <= b.right + room && y >= b.top - room && y <= b.bottom + room) return t;
+  }
+}
+
 function chat(x, y, finger) {
-  var now = performance.now(), patience = finger ? 1600 : 1100;
-  var same = combo && !combo.finished && now - combo.time < patience && near(combo, x, y, finger);
-  if (same) {
-    combo.count++; combo.time = now;
-    var copy = el("", x, y); copy.appendChild(emote(combo.name));   // another one joins the pile
+  var t = under("emote", x, y, finger);
+  if (t) {
+    t.count++;
+    var copy = el("", x, y); copy.appendChild(emote(t.name));   // another one joins the pile
     var dx = (Math.random() - .5) * 300, turn = (Math.random() - .5) * 60;
     fly(copy, [{ transform: at(x, y, 1), opacity: 1 }, { transform: at(x + dx, y - 110 - Math.random() * 170, 1, turn), opacity: 0 }], 1100);
   } else {
-    var last = combo && combo.name;
-    if (combo) finish(combo);
-    $$(".combo", fx).forEach(function (old) {   // a finished line gives up its place to a new one on top of it
-      var r = old.getBoundingClientRect();
-      var px = x - scrollX, py = y - scrollY;   // the box is measured against the window
-      if (py > r.top - 40 && py < r.bottom + 40 && px > r.left - 90 && px < r.right + 90) old.remove();
-    });
     var name = NAMES[(Math.random() * NAMES.length) | 0];
-    if (name === last) name = NAMES[(NAMES.indexOf(name) + 1) % NAMES.length];
-    var node = el("combo", x, y), text = document.createElement("span");
-    node.appendChild(emote(name)); node.appendChild(text);
-    combo = { name: name, x: x, y: y, count: 1, time: now, node: node, text: text };
+    if (name === lastName) name = NAMES[(NAMES.indexOf(name) + 1) % NAMES.length];
+    lastName = name;
+    var w = EMOTES[name][1], h = EMOTES[name][2], left = x - w / 2, top = y - h / 2;
+    var node = el("combo", left, top), text = document.createElement("span"), face = emote(name);
+    // the emote stays put where it was clicked; the count sits on whichever side has room
+    if (x > root.clientWidth / 2 && x + w / 2 + 240 > root.clientWidth) node.classList.add("flip");
+    node.style.width = w + "px"; node.style.height = h + "px";
+    node.appendChild(face); node.appendChild(text);
+    t = { kind: "emote", name: name, count: 1, node: node, text: text, face: face,
+          box: function () { return { left: left, right: left + w, top: top, bottom: top + h }; } };
+    toys.push(t);
   }
-  var c = combo, n = c.count;
-  if (n > 1) {
-    c.text.className = "chat-combo x" + (n >= 50 ? 50 : n >= 30 ? 30 : n >= 20 ? 20 : n >= 10 ? 10 : n >= 5 ? 5 : 2);
-    c.text.innerHTML = '<i class="count">' + n + '</i> <i class="x">X</i> <i class="hit">Hits</i> <i class="done">C-C-C-COMBO</i>';
+  if (t.count > 1) {
+    var n = t.count;
+    t.text.className = "chat-combo x" + (n >= 50 ? 50 : n >= 30 ? 30 : n >= 20 ? 20 : n >= 10 ? 10 : n >= 5 ? 5 : 2);
+    t.text.innerHTML = '<i class="count">' + n + '</i> <i class="x">X</i> <i class="hit">Hits</i> <i class="done">C-C-C-COMBO</i>';
+    t.face.animate([{ transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 140 });
+    clearTimeout(t.settle);   // "Hits" becomes "C-C-C-COMBO" once you pause
+    t.settle = setTimeout(function () { t.text.classList.add("combo-complete"); }, 1200);
   }
-  var left = Math.max(8, Math.min(c.x - c.node.firstChild.offsetWidth / 2, root.clientWidth - c.node.offsetWidth - 8));   // stays on screen
-  c.node.style.transform = "translate(" + left + "px," + (c.y - c.node.offsetHeight / 2) + "px)";
-  clearTimeout(c.timer);
-  c.timer = setTimeout(function () { finish(c); }, patience);
+  keep(t);
 }
 
 // Black Ops: a hit marker and some points.
@@ -322,28 +335,42 @@ function pixels(x, y) {
 addEventListener("mousedown", function (e) { if (e.detail > 1 && !e.target.closest("code")) e.preventDefault(); });
 
 // Touch Bar page: Clawd's plants, drawn by the app's own code. One row per kind, one column per stage.
-var plantSheet = new Image(), plants = [], KINDS = 9, STAGES = 6, PW = 125, PH = 150;
+var plantSheet = new Image(), KINDS = 9, STAGES = 6, PW = 125, PH = 150, CW = 200, CH = 240, shapes = {};
 plantSheet.src = "{{PLANTS}}";
-function plant(x, y, finger) {
-  var p = plants.filter(function (q) { return near(q, x, y, finger); })[0];
-  if (p && p.done) return;
-  if (!p) {   // a new pot, standing where you clicked
-    var kind = (Math.random() * KINDS) | 0, node = el("plant", x - PW / 2, y - PH * .9);
-    node.style.cssText += ";width:" + PW + "px;height:" + PH + "px;background-image:url(" + plantSheet.src + ");background-size:" + PW * STAGES + "px " + PH * KINDS + "px";
-    p = { x: x, y: y, kind: kind, stage: 0, node: node, born: true };
-    plants.push(p);
-    if (plants.length > 12) plants.shift().node.remove();
-  } else p.stage++;
-  p.node.style.backgroundPosition = -PW * p.stage + "px " + -PH * p.kind + "px";
-  var rest = "translate(" + (p.x - PW / 2) + "px," + (p.y - PH * .9) + "px)";
-  p.node.animate([{ transform: rest + " scale(" + (p.stage ? 1.18 : .4) + ")" }, { transform: rest + " scale(1)" }], { duration: 180, easing: "ease-out" });
-  if (p.stage === STAGES - 1) {   // in bloom: a moment to admire it, then confetti
-    p.done = true;
-    setTimeout(function () {
-      if (!p.node.isConnected) return;
-      p.node.remove(); plants.splice(plants.indexOf(p), 1); pixels(p.x, p.y - PH * .45);
-    }, 900);
+function shape(kind, stage) {   // the part of a frame that has plant or pot in it, so only that is clickable
+  var key = kind + ":" + stage;
+  if (shapes[key]) return shapes[key];
+  var pot = { left: PW * .3, right: PW * .7, top: PH * .78, bottom: PH };
+  if (!plantSheet.naturalWidth) return pot;
+  var c = document.createElement("canvas"); c.width = CW; c.height = CH;
+  var g = c.getContext("2d"); g.drawImage(plantSheet, stage * CW, kind * CH, CW, CH, 0, 0, CW, CH);
+  var d = g.getImageData(0, 0, CW, CH).data, x0 = CW, x1 = 0, y0 = CH, y1 = 0;
+  for (var y = 0; y < CH; y++) for (var x = 0; x < CW; x++) if (d[(y * CW + x) * 4 + 3] > 20) {
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1);
   }
+  return (shapes[key] = { left: x0 * PW / CW, right: x1 * PW / CW, top: y0 * PH / CH, bottom: y1 * PH / CH });
+}
+function plant(x, y, finger) {
+  var t = under("plant", x, y, finger);
+  if (t && t.stage === STAGES - 1) {   // in bloom, and clicked once more: confetti
+    var b = t.box(); remove(t); pixels((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+    return;
+  }
+  if (t) t.stage++;
+  else {   // a new pot, standing where you clicked
+    var left = x - PW / 2, top = y - PH * .9, node = el("plant", left, top);
+    node.style.cssText += ";width:" + PW + "px;height:" + PH + "px;background-image:url(" + plantSheet.src + ");background-size:" + PW * STAGES + "px " + PH * KINDS + "px";
+    t = { kind: "plant", flower: (Math.random() * KINDS) | 0, stage: 0, node: node, left: left, top: top,
+          box: function () {
+            var s = shape(this.flower, this.stage);
+            return { left: this.left + s.left, right: this.left + s.right, top: this.top + s.top, bottom: this.top + s.bottom };
+          } };
+    toys.push(t);
+  }
+  t.node.style.backgroundPosition = -PW * t.stage + "px " + -PH * t.flower + "px";
+  var rest = "translate(" + t.left + "px," + t.top + "px)";
+  t.node.animate([{ transform: rest + " scale(" + (t.stage ? 1.18 : .4) + ")" }, { transform: rest + " scale(1)" }], { duration: 180, easing: "ease-out" });
+  keep(t);
 }
 
 // on release, so that a finger scrolling the page doesn't set anything off

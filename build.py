@@ -63,7 +63,7 @@ def words(p, title):
             + (f'<p class="links">{links(p)}</p>' if p["links"] else "") + status)
 
 
-def view(p, i):
+def view(p):
     shots = [(image(path, alt), alt) for path, alt in p["shots"]]
     look = p["look"]
     if p.get("soon"):
@@ -90,9 +90,8 @@ def view(p, i):
         heading = "Black Ops DS, recompiled" if look == "ds" else esc(p["name"])
         body = (f'<div class="split"><div class="words">{words(p, heading)}</div>'
                 f'<div class="captures">{"".join(s for s, _ in shots)}</div></div>')
-    nxt = PROJECTS[(i + 1) % len(PROJECTS)]
     return (f'<section class="view page {esc(look)}" id="{p["id"]}" data-title="{esc(p["short"])}">'
-            f'<div class="wrap">{body}<a class="next" href="#{nxt["id"]}">Next project: {esc(nxt["short"])}</a></div></section>')
+            f'<div class="wrap">{body}</div></section>')
 
 
 def tile(p):
@@ -209,7 +208,7 @@ def build():
         "INTRO": esc(INTRO),
         "NAV": "".join(f'<a href="#{p["id"]}">{esc(p["short"])}</a>' for p in PROJECTS),
         "TILES": "".join(tile(p) for p in PROJECTS),
-        "VIEWS": "\n".join(view(p, i) for i, p in enumerate(PROJECTS)),
+        "VIEWS": "\n".join(view(p) for p in PROJECTS),
         "ABOUT": about(),
         "FAVICON": favicon(),
         "EMOTES": json.dumps(emotes()),
