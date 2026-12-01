@@ -3,13 +3,13 @@
 // (Only the emote pictures you haven't seen yet are fetched, from destiny.gg, when the drawer shows them.)
 // A line is [name, colour, text, subscriber, embed it was said in (0 Destiny, 1 anythingelse, 2 dggJams)].
 var SAMPLE = [["bluecheese", "blue", "watching this on my phone DankWave"], ["lurker", "blue", "wait this is native?? OOOO", 1],
-  ["sidequest", "grey", "AngelThump AngelThump"], ["porchlight", "teal", "hopping between embeds is so quick"],
+  ["sidequest", "grey", "that picture is so crisp"], ["porchlight", "teal", "hopping between embeds is so quick"],
   ["halfdome", "leaf", "way less delay than the website", 1], ["sofaking", "blue", ">still using the website", 0, 1],
   ["chatter42", "grey", "who else is on the TV app DinkDonk"], ["couchpotato", "pink", "just signed in DankWave"],
   ["livingroom", "grey", "chat fits so well FISHIES", 1], ["remotecontrol", "rainbow", "emotes even animate OOOO"],
   ["nightowl", "blue", "posting this from the app AngelThump"], ["sidequest", "grey", "best seat in the house MotherFuckinGame"],
   ["bluecheese", "blue", "audio only in the car DankWave"], ["porchlight", "teal", "CINEMA movie night"],
-  ["lurker", "blue", "OMEGALUL no shot", 1], ["Aristortle", "grey", "PepoTurtle"], ["halfdome", "leaf", "who put this on"]];
+  ["lurker", "blue", "OMEGALUL no shot", 1], ["cautiousbean", "grey", "Aristortle PepoTurtle"], ["halfdome", "leaf", "who put this on"]];
 var EMBEDS = [["Destiny", 69420, "memein' and streamin'"], ["anythingelse", 636, "News & Politics - Something Else?"], ["dggJams", 3, "DGG Radio"]];
 var CONNECTED = EMBEDS.reduce(function (n, e) { return n + e[1]; }, 0).toLocaleString("en-US");   // everyone on every embed
 function viewers(i) { return EMBEDS[i][1].toLocaleString("en-US"); }
@@ -234,10 +234,15 @@ function Phone(host, mini) {
   key(controls, "round close", "Close the stream", "x", function () { me.close(); });
   key(controls, "round listen", "Audio only", "phones", function () { me.node.classList.add("listening"); me.node.classList.remove("watching"); me.bottom(); });
   this.pauser = key(controls, "centre", "Pause", "pause", function () { me.pause(!me.node.classList.contains("paused")); });
-  this.video.addEventListener("click", function () {   // controls show on a tap and leave after a few seconds, as in the app
+  var touch = false;
+  this.video.addEventListener("pointerdown", function (e) { touch = e.pointerType !== "mouse"; });
+  this.video.addEventListener("click", function () {   // on a touch screen the controls show on a tap and leave after a few seconds, as in the app
+    if (!touch) return;
     clearTimeout(me.hiding);
     if (me.node.classList.toggle("controlling")) me.hiding = setTimeout(function () { me.node.classList.remove("controlling"); }, 4000);
   });
+  this.video.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") me.node.classList.add("controlling"); });   // with a mouse, hovering is enough
+  this.video.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") me.node.classList.remove("controlling"); });
   var column = add(screen, "div", "column");
   var audio = add(column, "div", "audio");
   key(audio, "chip-round", "Stop listening", "x", function () { me.close(); });
@@ -255,11 +260,22 @@ function Phone(host, mini) {
     return p;
   });
   add(strip, "span", "count", CONNECTED);
+  this.pinSlot = add(strip, "span", "pinslot");
   key(strip, "gear", "Settings", "gear", function () { me.settings("settings"); });
 
   this.poll = add(column, "div", "poll pollcard");
   this.pin = add(column, "div", "pin");
-  this.lines = add(column, "div", "lines");
+  var box = add(column, "div", "linebox");
+  this.lines = add(box, "div", "lines");
+  this.below = 0;
+  this.more = key(box, "more", "", null, function () {   // jump to the newest message, and stop any momentum
+    var l = me.lines;
+    l.style.overflowY = "hidden"; l.scrollTop = l.scrollHeight;
+    requestAnimationFrame(function () { l.style.overflowY = ""; me.below = 0; me.showMore(); });
+  });
+  this.lines.addEventListener("scroll", function () {
+    if (me.lines.scrollHeight - me.lines.scrollTop - me.lines.clientHeight < 40 && me.below) { me.below = 0; me.showMore(); }
+  });
   this.suggest = add(column, "div", "suggest");
   var composer = add(column, "form", "composer");
   this.input = add(composer, "input"); this.input.placeholder = "Message"; this.input.maxLength = 120; this.input.autocomplete = "off";
@@ -268,11 +284,22 @@ function Phone(host, mini) {
   this.send = add(composer, "button", "send"); this.send.type = "submit"; this.send.setAttribute("aria-label", "Send"); this.send.appendChild(icon("send"));
   this.input.addEventListener("input", function () { me.typing(); });
   this.input.addEventListener("focus", function () { me.tray(false); });
-  composer.addEventListener("submit", function (e) {
-    e.preventDefault();
+  function sendNow() {
     var text = me.input.value.trim();
     if (!text) return;
     broadcast(["You", "blue", text, 0, me.on === null ? 0 : me.on]); me.input.value = ""; me.typing(); me.tray(false); me.bottom(true);
+  }
+  var holding = null, sentByHold = false;
+  this.send.addEventListener("pointerdown", function () {   // with Hold to send on, the button has to be held
+    if (!me.options_.hold) return;
+    holding = setTimeout(function () { sentByHold = true; sendNow(); }, 450);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) { me.send.addEventListener(n, function () { clearTimeout(holding); }); });
+  composer.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (sentByHold) { sentByHold = false; return; }
+    if (me.options_.hold) { me.note("Hold the button to send"); return; }
+    sendNow();
   });
   this.drawer = add(column, "div", "tray");   // filled the first time it opens
 
@@ -321,6 +348,11 @@ Phone.prototype.say = function (m) {
   while (this.lines.children.length > 60) this.lines.removeChild(this.lines.firstChild);
   this.dim();
   if (near) this.lines.scrollTop = this.lines.scrollHeight;
+  else if (!m.combo) { this.below++; this.showMore(); }   // scrolled back: count what arrives
+};
+Phone.prototype.showMore = function () {
+  this.more.classList.toggle("on", this.below > 0);
+  this.more.textContent = this.below + " new message" + (this.below === 1 ? "" : "s") + " ↓";
 };
 Phone.prototype.dim = function () { darken(this.lines, this.on, this.options_.darken); };
 Phone.prototype.tell = function () {   // the time on the phone is the visitor's own
@@ -564,6 +596,7 @@ function TV(host) {
   });
 
   var bar = this.bar = add(view, "div", "tv-pills");
+  this.hi = add(bar, "span", "tv-hi");
   this.pills = EMBEDS.map(function (e, i) {
     var pill = key(bar, "", "", null, function () { me.watch(i); });
     add(pill, "span", "kick"); add(pill, "span", "nm", e[0]); add(pill, "small", "", viewers(i));
@@ -579,6 +612,11 @@ function TV(host) {
   this.poll = add(this.cards, "div", "tv-poll"); this.pin = add(this.cards, "div", "pin");
   this.lines = add(chat, "div", "tv-lines");
   this.lines.addEventListener("scroll", function () { me.scrolled(); });
+  chat.addEventListener("pointerenter", function () { clearTimeout(me.resume); });
+  chat.addEventListener("pointerleave", function () {   // like letting go of the remote's trackpad: chat catches up after a moment
+    clearTimeout(me.resume);
+    me.resume = setTimeout(function () { if (me.paused) { me.lines.scrollTop = me.lines.scrollHeight; me.scrolled(); } }, 1000);
+  });
   this.float = add(view, "div", "tv-float pollcard");
 
   this.screen = add(view, "div", "tv-settings");
@@ -628,11 +666,22 @@ TV.prototype.show = function (src) {   // a picture takes over from the one befo
   clearTimeout(this.swap);
   this.swap = setTimeout(function () { me.back.src = src; me.fade.classList.remove("in"); }, still ? 0 : 320);
 };
+TV.prototype.moveHi = function (i, first) {   // the highlight stretches towards the new embed, then settles on it
+  var hi = this.hi, to = this.pills[i], was = hi.getAttribute("data-at");
+  var left = to.offsetLeft, width = to.offsetWidth;
+  clearTimeout(this.snap);
+  hi.setAttribute("data-at", i);
+  if (first || was === null || still) { hi.style.transition = "none"; hi.style.left = left + "px"; hi.style.width = width + "px"; void hi.offsetWidth; hi.style.transition = ""; return; }
+  var from = this.pills[+was], a = Math.min(from.offsetLeft, left), b = Math.max(from.offsetLeft + from.offsetWidth, left + width);
+  hi.style.transition = "left .12s ease-out, width .12s ease-out"; hi.style.left = a + "px"; hi.style.width = (b - a) + "px";
+  this.snap = setTimeout(function () { hi.style.transition = ""; hi.style.left = left + "px"; hi.style.width = width + "px"; }, 120);
+};
 TV.prototype.watch = function (i) {
   var me = this, again = this.node.classList.contains("playing") && this.on === i, from = this.on === null ? this.focused : this.on;
   this.on = i; this.focused = i;
   this.rows.forEach(function (r, n) { r.classList.toggle("focused", n === i); });
   this.pills.forEach(function (p, n) { p.setAttribute("aria-pressed", n === i); });
+  this.moveHi(i, !this.node.classList.contains("playing"));
   if (this.node.classList.contains("playing") === false) this.show(STILLS[from]);   // what was on the list stays up while it loads
   this.node.classList.add("playing", "loading");
   this.layout(); this.dim(); this.poke(true);
@@ -801,7 +850,9 @@ setInterval(function () {
   // a combo starts as an ordinary message; when the same emote comes again that line turns into the combo
   if (beat % 60 === 20 && !starter && !growing) {
     var who = [["sidequest", "grey"], ["bluecheese", "blue"], ["porchlight", "teal"], ["halfdome", "leaf"]][(beat / 60 | 0) % 4];
-    starter = broadcast([who[0], who[1], COMBOS[(beat / 60 | 0) % COMBOS.length]]); starterAt = beat + 2;
+    var prev = log[log.length - 1], said = prev.combo || prev[2] || "", pick = (beat / 60 | 0) % COMBOS.length;
+    for (var tries = 0; tries < COMBOS.length && said.indexOf(COMBOS[pick]) >= 0; tries++) pick = (pick + 1) % COMBOS.length;
+    starter = broadcast([who[0], who[1], COMBOS[pick]]); starterAt = beat + 2;
   } else if (starter && beat >= starterAt) {
     var c = { combo: starter[2], count: 2, lines: [] };
     log[log.indexOf(starter)] = c;

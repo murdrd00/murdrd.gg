@@ -65,16 +65,15 @@ PROJECTS = [
         "kind": "Built from scratch for Apple TV and iPhone",
         "blurb": "Destiny.gg as a real app: the Big Screen embeds, the streams and live chat, "
                  "on the TV or in your pocket.",
-        "status": "Still in development, with no builds to install yet. "
-                  "An unofficial fan project, not affiliated with destiny.gg.",
+        "status": "Still in development. An unofficial fan project, not affiliated with destiny.gg.",
         "points": [
             "Chat with emotes, flairs, combos and polls",
-            "Chat as an overlay, pinned beside the video, or hidden",
-            "Audio only, for the lock screen and the car",
+            "Dims chat from embeds you aren't watching, so the conversation you're in is easy to follow",
+            "Follows hosts and Destiny going live by itself",
         ],
         "links": [
-            ("Apple TV code", "https://github.com/murdrd00/dgg-tv"),
-            ("iPhone code", "https://github.com/murdrd00/dgg-ios"),
+            ("tvOS", "https://github.com/murdrd00/dgg-tv"),
+            ("iOS", "https://github.com/murdrd00/dgg-ios"),
         ],
         "shots": [
             ("assets/shots/dgg_tv_stream.png", "Apple TV: a stream with chat over the video"),
