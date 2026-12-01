@@ -81,7 +81,6 @@ def view(p):
         heading, details = words(p, p["name"]).split("<ul>", 1)
         body = ('<div class="devices-row"><div data-tv></div>'
                 '<div class="demo"><div class="stage"><div data-phone="full"></div></div>'
-                '<div class="under"><button type="button" class="turn" aria-label="Turn the phone" title="Turn the phone"></button></div>'
                 '</div></div>'
                 f'<div class="about-apps"><div class="words">{heading}</div><div class="words"><ul>{details}</div></div>')
     elif look == "touchbar":
@@ -113,7 +112,7 @@ def tile(p):
         art = ('<span class="suite" inert aria-hidden="true"><span data-tv></span>'
                '<span class="suite-phone" data-phone="mini"></span></span>')
     elif look == "touchbar":
-        art = '<span class="mini"><canvas class="clawd mini" width="316" height="120"></canvas></span>'
+        art = '<span class="mini"><canvas class="clawd" width="316" height="120"></canvas></span>'
     else:
         art = image(p["shots"][0][0], "", "capture") if p["shots"] else ""
     return (f'<a class="tile {esc(look)}" href="#{p["id"]}"><strong>{esc(p["short"])}</strong>'
@@ -219,6 +218,7 @@ def build():
               still("frame_anythingelse.png"), still("frame_dggjams.png")]
     for n, picture in enumerate(stills):
         page = page.replace("{{STILL%d}}" % n, picture)
+    page = page.replace("{{CARD}}", (ROOT / "assets" / "profile-card.json").read_text())
     page = page.replace("{{EMOTE_LIST}}", (ROOT / "assets" / "emote-list.json").read_text())
     page = page.replace("{{VERSION}}", "1.0")
     for key, value in {
