@@ -21,7 +21,7 @@ var ALL = {{EMOTE_LIST}}, BY_NAME = {};   // every emote on the site: name, file
 ALL.forEach(function (e) { BY_NAME[e[0]] = e; });
 var CDN = "https://cdn.destiny.gg/4.68.0/emotes/";
 var sims = [], tvs = [], log = [], light = false;
-var PIN = ["Bot", "teal", "Welcome in, be nice to each other DankWave"];
+var PIN = ["Bot", "teal", "Be nice to each other DankWave", 2];
 
 // a poll that starts a few seconds after the page opens, runs, ends and never comes back; both apps show the same one
 var G = { poll: null };
@@ -113,7 +113,7 @@ function lineFor(m) {
     return line;
   }
   line = make("div", "line"); line.setAttribute("data-who", m[0]); line.setAttribute("data-embed", m[4] || 0);
-  if (m[3]) line.appendChild(document.createTextNode("🌊 "));
+  if (m[3]) line.appendChild(document.createTextNode(m[3] === 2 ? "🤖 " : "🌊 "));
   var nick = add(line, "span", "nick" + (m[1] === "rainbow" ? " rainbow" : ""), m[0]);
   if (m[1] !== "rainbow") nick.style.color = "var(--" + m[1] + ")";
   line.appendChild(document.createTextNode(": "));
@@ -286,8 +286,8 @@ function Phone(host, mini) {
   this.pinSlot = add(strip, "span", "pinslot");
   key(strip, "gear", "Settings", "gear", function () { me.settings("settings"); });
 
-  this.poll = add(column, "div", "poll pollcard");
   this.pin = add(column, "div", "pin");
+  this.poll = add(column, "div", "poll pollcard");
   var box = add(column, "div", "linebox");
   this.lines = add(box, "div", "lines");
   this.below = 0;
@@ -638,7 +638,7 @@ function TV(host) {
   var conn = add(chat, "div", "tv-connected");
   add(conn, "span", "", CONNECTED + " connected"); this.pinSlot = add(conn, "span", "tv-pinslot"); this.paused_ = add(conn, "em", "tv-paused");
   this.cards = add(chat, "div", "tv-cards pollcard");
-  this.poll = add(this.cards, "div", "tv-poll"); this.pin = add(this.cards, "div", "pin");
+  this.pin = add(this.cards, "div", "pin"); this.poll = add(this.cards, "div", "tv-poll");
   this.lines = add(chat, "div", "tv-lines");
   this.lines.addEventListener("scroll", function () { me.scrolled(); });
   chat.addEventListener("pointerenter", function () { clearTimeout(me.resume); });
@@ -745,6 +745,7 @@ TV.prototype.layout = function () {   // chat as floating over the video, pinned
   n.classList.toggle("lat-on", o.latency === "On"); n.classList.toggle("lat-auto", o.latency === "Auto-hide");
   var cw = o.width / 2;
   n.style.setProperty("--cw", cw + "px"); n.style.setProperty("--cf", Math.round(o.size * .6 * 10) / 10 + "px");
+  n.style.setProperty("--ez", (o.size * .6 / 27).toFixed(3));
   var chatOn = playing && !hidden;
   var inset = pinned ? 0 : 40;
   n.style.setProperty("--pl", (chatOn && left ? cw + inset + 24 : 40) + "px");
