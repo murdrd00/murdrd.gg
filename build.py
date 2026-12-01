@@ -66,7 +66,9 @@ def words(p, title):
 def view(p, i):
     shots = [(image(path, alt), alt) for path, alt in p["shots"]]
     look = p["look"]
-    if look == "tv":
+    if p.get("soon"):
+        body = f'<div class="soon"><h1>{esc(p["name"])}</h1><p>Coming soon.</p></div>'
+    elif look == "tv":
         wide = [s for s, a in shots if a.startswith("Apple TV")]
         tall = [s for s, a in shots if a.startswith("iPhone:")]
         body = (f'<div class="split"><div class="words">{words(p, "DGG on your TV and phone")}</div>'
@@ -96,7 +98,9 @@ def view(p, i):
 def tile(p):
     """A project's door on the main page."""
     look = p["look"]
-    if look == "tv":
+    if p.get("soon"):
+        art = '<span class="peek soon-mark">?</span>'
+    elif look == "tv":
         art = image(p["shots"][2][0], "", "peek phone")
     elif look == "touchbar":
         art = '<span class="peek mini"><canvas class="clawd mini" width="316" height="120"></canvas></span>'
@@ -147,42 +151,38 @@ ICONS = {
 }
 
 
-# the browser tab's icon: our cat, 16 pixels square.
-# k black fur, w white, p inside the ears, g and h her sleepy eyes, n nose, o soft outline
+# the browser tab's icon: our cat, 11 pixels square.
+# k black fur, w white, p pink, g her eyes
 CAT = [
-    "..o..........o..",
-    ".oko........oko.",
-    ".okko......okko.",
-    ".okpkooooookpko.",
-    ".okppkkkkkkppko.",
-    "okkkkkkwwkkkkkko",
-    "okkkkkkwwkkkkkko",
-    ".kkkkkkwwkkkkkk.",
-    ".kgkgkwwwwkgkgk.",
-    ".khkhwwwwwwhkhk.",
-    ".kwwwwwwwwwwwwk.",
-    ".owwwwwnnwwwwwo.",
-    ".owwwwwwwwwwwwo.",
-    "..oowwwwwwwwoo..",
-    "....oooooooo....",
-    "................",
+    "k.........k",
+    "kk.......kk",
+    "kpkkkwkkkpk",
+    "kpkkkwkkkpk",
+    ".kkkwwwkkk.",
+    "kkkkwwwkkkk",
+    "kkkkwwwkkkk",
+    "kkkgwwwgkkk",
+    "wwpwwkwwpww",
+    ".wwwwwwwww.",
+    "..wwwwwww..",
 ]
-CAT_COLOURS = {"k": "#26222c", "w": "#ffffff", "p": "#f6b8c4", "g": "#c98a1e", "h": "#e0ad3c", "n": "#f08a9c", "o": "#b9b2c4"}
+CAT_COLOURS = {"k": "#3d3a47", "w": "#ffffff", "p": "#ffc4cd", "g": "#e8a92c"}
 
 
 def favicon():
     """An SVG data address for the tab icon."""
     cells = "".join(f'<rect x="{x}" y="{y}" width="1" height="1" fill="{CAT_COLOURS[c]}"/>'
                     for y, row in enumerate(CAT) for x, c in enumerate(row) if c != ".")
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">{cells}</svg>'
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 11" shape-rendering="crispEdges">{cells}</svg>'
     return "data:image/svg+xml," + urllib.parse.quote(svg)
 
 
 def game(look, name, who, url, stats, more, note):
-    numbers = "".join(f"<span><b>{esc(v)}</b>{esc(k)}</span>" for k, v in stats)
-    chips = "".join(f"<span>{esc(k)} <b>{esc(v)}</b></span>" for k, v in more)
+    # data-s marks each number so the page can replace it with a newer one
+    numbers = "".join(f'<span><b data-s="{esc(k)}">{esc(v)}</b>{esc(k)}</span>' for k, v in stats)
+    chips = "".join(f'<span>{esc(k)} <b data-s="{esc(k)}">{esc(v)}</b></span>' for k, v in more)
     return (f'<a class="game {look}" href="{esc(url)}" rel="noopener">{ICONS.get(look, "")}'
-            f'<strong>{esc(name)}</strong><em>{esc(who)}</em>'
+            f'<strong>{esc(name)}</strong><em>{esc(who)}<span class="online" hidden></span></em>'
             + (f'<span class="stats">{numbers}</span>' if numbers else "")
             + (f'<span class="more">{chips}</span>' if chips else "")
             + f"<small>{esc(note)}</small></a>")

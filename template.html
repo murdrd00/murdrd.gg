@@ -84,6 +84,9 @@ h2 { font-size: 1.8rem; letter-spacing: -.02em; }
 .game .more { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
 .game .more span { background: rgba(0,0,0,.28); border-radius: 99px; padding: 3px 11px; font-size: .8rem; color: #d3d4da; }
 .game .more b { color: var(--stat); margin-left: 3px; }
+.online { display: inline-block; margin-left: 10px; color: #6ee787; font-weight: 650; }
+.online::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #3fdc63; box-shadow: 0 0 8px #3fdc63; }
+.online[hidden] { display: none; }
 .game small { padding-top: 18px; opacity: .65; font-size: .8rem; }
 .socials { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .socials > * { background: var(--card); border: 0; border-radius: 99px; padding: 8px 16px; font-size: .95rem; color: var(--soft); transition: transform .15s; }
@@ -121,6 +124,10 @@ li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; h
 .install code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: .78rem/1.5 ui-monospace, Menlo, Consolas, monospace; }
 .copy { background: var(--accent); color: var(--bg); border: 0; border-radius: 99px; padding: 5px 14px; font-size: .85rem; font-weight: 650; }
 
+.soon { text-align: center; padding-block: 8vh; }
+.soon p { margin-top: 18px; font-size: 1.5rem; font-weight: 650; color: var(--accent); }
+.page .soon + .next { align-self: center; }
+.peek.soon-mark { top: 42%; font-size: 9rem; font-weight: 800; line-height: 1; opacity: .35; }
 .captures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
 .captures img { width: 100%; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
 
@@ -340,6 +347,48 @@ $$("[data-copy]").forEach(function (b) {
     navigator.clipboard.writeText(name).then(function () { say("Copied " + name); }, fail);
   });
 });
+
+// ---------------------------------------------------------------- live game stats
+// The page already shows the numbers it was built with; newer ones replace them when they arrive.
+function put(card, label, value) {
+  if (value === undefined || value === null || value === "") return;
+  $$("[data-s]", card).forEach(function (b) { if (b.getAttribute("data-s") === label) b.textContent = value; });
+}
+function note(card, text) { $("small", card).textContent = text; }
+function day(iso) { return new Date(iso).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }); }
+function getJSON(url) { return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+
+var osrs = $(".game.osrs");
+if (osrs) getJSON("https://api.wiseoldman.net/v2/players/murdrd0").then(function (d) {
+  var skills = d.latestSnapshot.data.skills;
+  Object.keys(skills).forEach(function (k) { if (k !== "overall") put(osrs, k.charAt(0).toUpperCase() + k.slice(1), skills[k].level); });
+  put(osrs, "Total level", skills.overall.level);
+  put(osrs, "Combat", d.combatLevel);   // the big number: combat level, not a skill
+  put(osrs, "Total XP", (d.exp / 1e6).toFixed(1) + "M");
+  if (d.updatedAt) note(osrs, "From Wise Old Man, updated " + day(d.updatedAt));
+}).catch(function () {});
+
+// Steam can't be asked from a browser, so a scheduled job on GitHub leaves its answer in stats.json.
+var steam = $(".game.steam");
+if (steam && location.protocol !== "file:") getJSON("stats.json").then(function (d) {
+  var s = d.steam;
+  if (!s) return;
+  put(steam, "Level", s.level); put(steam, "Games", s.games); put(steam, "Badges", s.badges);
+  put(steam, "Reviews written", s.reviews);
+  Object.keys(s.hours || {}).forEach(function (name) {
+    put(steam, name, s.hours[name] + " hrs");
+    put(steam, "Hours in " + name, Math.round(s.hours[name]));
+  });
+  var minutes = Math.max(0, Math.round((Date.now() - new Date(d.checked)) / 60000));
+  note(steam, "From Steam, checked " + (minutes < 90 ? minutes + " min ago" : day(d.checked)));
+  // only claim "online" while the answer is recent
+  if (s.state && s.state !== "offline" && minutes < 60) {
+    var dot = $(".online", steam);
+    dot.textContent = s.state === "in-game" ? "Playing " + (s.game || "a game") : "Online";
+    dot.title = "As of " + minutes + " minutes ago";
+    dot.hidden = false;
+  }
+}).catch(function () {});
 
 // ---------------------------------------------------------------- copy
 $$(".copy").forEach(function (b) {

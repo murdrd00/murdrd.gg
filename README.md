@@ -4,7 +4,7 @@ My portfolio site: a main page and a page for each project.
 
 ![The main page](docs/home.png)
 
-Click around: the DGG page does emote combos, Clawd runs on the Touch Bar, and the Black Ops page takes hits.
+Click around: the DGG page does emote combos, Clawd runs on the Touch Bar.
 
 ## Credits
 
@@ -12,7 +12,9 @@ The DGG pages are about unofficial fan apps, not affiliated with destiny.gg. Emo
 
 Clawd's frames are drawn by [Touchbar Claude](https://github.com/murdrd00/touchbar-claude), which is based on [nokzon/touchbar-claude](https://github.com/nokzon/touchbar-claude).
 
-Not affiliated with Activision. Call of Duty screenshots and artwork belong to their owners.
+## Live stats
+
+RuneScape numbers come straight from Wise Old Man in the browser. Steam can't be asked that way, so `.github/workflows/site.yml` runs `tools/stats.py` every half hour and publishes the answer as `stats.json`. GitHub pauses schedules in repos with no commits for 60 days; re-enable it under Actions.
 
 ## Development
 

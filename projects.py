@@ -11,18 +11,15 @@
 # ---- About you. Anything left as "" is simply left off the page.
 HEADLINE = "Things I've made."
 INTRO = "Apps and experiments for the TV, the phone, the Touch Bar and the PC."
-ABOUT_TITLE = "Hey, I'm murdrd."
+ABOUT_TITLE = "About me"
 ABOUT = [   # {age} is replaced with your age
-    "I'm {age}, from Virginia, and I work in I.T. by day.",
-    "Outside of that I like making things for whatever screen is in front of me: so far a TV, "
-    "a phone, a Touch Bar, and a Nintendo DS game that now runs on PC. Mostly it starts with "
-    "wanting something to exist and then finding out how hard it is.",
+    "I'm {age}, from Virginia, and I work in I.T.",
 ]
 BORN = (2001, 1, 17)   # year, month, day: the age on the page goes up by itself
 
 # Games: (look, game, who, link, big numbers, small numbers, small print)
 # Numbers are (label, value) pairs; either list can be empty.
-GAMES_TITLE = "When I'm not making things"
+GAMES_TITLE = "Games"
 GAMES = [
     ("skyblock", "Hypixel SkyBlock", "murdrd on Kiwi", "https://sky.shiiyu.moe/stats/murdrd/Kiwi",
      [("SkyBlock level", "185"), ("Networth", "2.15B"), ("Farming", "60"), ("Skill average", "34.00")],
@@ -54,6 +51,7 @@ SOCIALS = [
     ("SoundCloud", "murdrd", "https://soundcloud.com/murdrd"),
     ("destiny.gg", "murdrd", "https://www.destiny.gg/u/murdrd"),
     ("Discord", "murdrd", ""),
+    ("Email", "contact@murdrd.gg", "mailto:contact@murdrd.gg"),
 ]
 
 HANDLE = "murdrd"
@@ -116,22 +114,15 @@ PROJECTS = [
     },
     {
         "id": "cod",
-        "name": "Black Ops DS, recompiled",
+        "name": "Black Ops DS",
         "short": "Black Ops DS",
-        "kind": "A DS game, rebuilt for PC",
-        "blurb": "Call of Duty: Black Ops for the Nintendo DS, rebuilt as a fully playable PC game. "
-                 "It's recompiled from the game's own code, not emulated.",
-        "status": "Not affiliated with Activision. No game files are shared: you would need your own copy.",
-        "points": [
-            "The game's own code, translated to C ahead of time",
-            "Fully playable on PC",
-        ],
-        "links": [],  # the repository is private
-        "shots": [
-            ("assets/shots/cod_mainmenu_populated.png", "The main menu, drawn by the recompiled game"),
-            ("assets/shots/cod_first_text_rendered.png", "Choosing a control scheme"),
-            ("assets/shots/cod_campaign_prompt.png", "The campaign prompt, with mission art"),
-        ],
+        "kind": "Coming soon",
+        "soon": True,          # shows a teaser only: no details or screenshots
+        "blurb": "Coming soon.",
+        "status": "",
+        "points": [],
+        "links": [],
+        "shots": [],
         "look": "ds",
         "extra": "",
         "install": "",
