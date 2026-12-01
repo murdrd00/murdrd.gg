@@ -176,7 +176,7 @@ body { position: relative; }
 }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
 @media (prefers-reduced-motion: reduce) { .tile, .peek { transition: none; } }
-</style>
+{{SIM_CSS}}</style>
 <script>document.documentElement.className = "js";</script>
 </head>
 <body>
@@ -380,7 +380,7 @@ addEventListener("pointercancel", function () { down = null; });
 addEventListener("pointerup", function (e) {
   var d = down; down = null;
   if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
-  if (e.button || e.target.closest("a, button, code, canvas, header, footer, .install")) return;
+  if (e.button || e.target.closest("a, button, code, canvas, header, footer, .install, .sim")) return;
   var view = $(".view.on");
   if (!view) return;
   var x = e.pageX, y = e.pageY, finger = e.pointerType === "touch";
@@ -449,7 +449,7 @@ if (steam && location.protocol !== "file:") getJSON("stats.json").then(function 
   }
 }).catch(function () {});
 
-// ---------------------------------------------------------------- copy
+{{SIM_JS}}// ---------------------------------------------------------------- copy
 $$(".copy").forEach(function (b) {
   b.addEventListener("click", function () {
     var code = b.parentNode.querySelector("code");

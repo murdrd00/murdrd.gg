@@ -40,6 +40,15 @@ def image(path, alt, cls=""):
             f'alt="{esc(alt)}" draggable="false">')
 
 
+def still():
+    """The picture playing in the phone demo: the video part of the iPhone screenshot."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = pathlib.Path(tmp) / "o.webp"
+        subprocess.run(["cwebp", "-quiet", "-q", "82", "-crop", "44", "159", "746", "420", "-resize", "560", "0",
+                        str(ROOT / "assets" / "shots" / "dgg_ios_watching.png"), "-o", str(out)], check=True)
+        return uri(out)
+
+
 def emotes():
     """The chat emotes that pop up on the DGG page: name -> [data, width, height, frames]."""
     out = {}
@@ -70,10 +79,12 @@ def view(p):
         body = f'<div class="soon"><h1>{esc(p["name"])}</h1><p>Coming soon.</p></div>'
     elif look == "tv":
         wide = [s for s, a in shots if a.startswith("Apple TV")]
-        tall = [s for s, a in shots if a.startswith("iPhone:")]
-        body = (f'<div class="split"><div class="words">{words(p, p["name"])}</div>'
-                f'<div class="devices"><div class="tv">{wide[0]}</div>'
-                f'<div class="phone a">{tall[0]}</div><div class="phone b">{tall[1]}</div></div></div>')
+        body = (f'<div class="split"><div class="words">{words(p, p["name"])}'
+                f'<div class="tv-shot">{wide[0]}<p>The Apple TV app</p></div></div>'
+                '<div class="demo"><div class="stage"><div data-phone="full"></div></div>'
+                '<div class="tour" role="group" aria-label="Choose a feature"></div>'
+                '<button type="button" class="theme">Show light mode</button>'
+                '<p class="demo-note">A tour of the iPhone app, with made-up chat. Pick a feature, or tap the phone.</p></div></div>')
     elif look == "touchbar":
         acts = ["Read", "Search", "Edit", "Run tests", "Ask you", "Finish",
                 "Juggle", "Coffee", "Dance", "Shades", "Bubbles"]
@@ -100,7 +111,7 @@ def tile(p):
     if p.get("soon"):
         art = '<span class="peek soon-mark">?</span>'
     elif look == "tv":
-        art = image(p["shots"][2][0], "", "peek phone")
+        art = '<span class="sim-peek" data-phone="mini" inert aria-hidden="true"></span>'  # drawn by sim.js
     elif look == "touchbar":
         art = '<span class="peek mini"><canvas class="clawd mini" width="316" height="120"></canvas></span>'
     else:
@@ -201,6 +212,9 @@ def about():
 
 def build():
     page = (ROOT / "template.html").read_text()
+    # the web copy of the iPhone app lives in its own two files
+    page = page.replace("{{SIM_CSS}}", (ROOT / "sim.css").read_text()).replace("{{SIM_JS}}", (ROOT / "sim.js").read_text())
+    page = page.replace("{{STILL}}", still())
     for key, value in {
         "HANDLE": esc(HANDLE),
         "GITHUB": esc(GITHUB),
