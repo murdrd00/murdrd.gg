@@ -157,6 +157,27 @@ function drawPoll(box, shut) {
   add(box, "div", "ptimer");
   return true;
 }
+function mmss(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+function drawTVPoll(box) {   // the Apple TV app's poll: its own header, rows with a share behind them, a bar running down
+  box.textContent = "";
+  var p = G.poll;
+  if (!p || p.gone) return false;
+  var total = votesIn(p), head = add(box, "div", "tp-head");
+  add(head, "span", "", "Poll · " + total.toLocaleString("en-US") + " vote" + (total === 1 ? "" : "s"));
+  add(head, "span", "tp-time", p.ended ? "Ended" : mmss(p.ends - Date.now()));
+  add(box, "div", "tp-q", p.question);
+  p.options.forEach(function (name, i) {
+    var share = total ? Math.round(p.totals[i] * 100 / total) : 0;
+    var row = key(box, "tp-row" + (p.mine === i + 1 ? " mine" : ""), "", null, function () { vote(i); });
+    row.style.setProperty("--share", (total ? p.totals[i] * 100 / total : 0) + "%");
+    add(row, "span", "", name); add(row, "span", "", share + "%");
+  });
+  if (!p.ended) {
+    add(box, "div", "tp-hint", p.mine ? "You voted" : "Click an option to vote");
+    add(box, "div", "ptimer");
+  }
+  return true;
+}
 function drawPin(box, owner) {
   box.textContent = "";
   if (owner.pinSlot) owner.pinSlot.textContent = "";
@@ -173,6 +194,7 @@ function ticks() {   // the bar that runs down while a poll is open
   if (!p || p.gone) return;
   var share = p.ended ? 0 : Math.max(0, Math.min(1, (p.ends - Date.now()) / p.length)) * 100;
   $$(".ptimer").forEach(function (t) { t.style.setProperty("--share", share + "%"); });
+  $$(".tp-time").forEach(function (t) { t.textContent = p.ended ? "Ended" : mmss(p.ends - Date.now()); });
 }
 
 function qrCode(which) {
@@ -187,7 +209,7 @@ function qrCode(which) {
 }
 
 // the profile card from destiny.gg, as the apps draw it: tap to turn it over
-function idCard() {
+function idCard(tap) {
   var box = make("div", "idcard"), flip = add(box, "div", "flip");
   var front = add(flip, "div", "face front"), back = add(flip, "div", "face back");
   add(front, "div", "cbar");
@@ -213,7 +235,8 @@ function idCard() {
   path.setAttribute("stroke-width", "34"); path.setAttribute("stroke-linecap", "round"); path.setAttribute("stroke-linejoin", "round");
   svg.appendChild(path); rear.appendChild(svg);
   add(rear, "hr"); add(rear, "small", "", "MEMBER NO."); add(rear, "b", "cnum", CARD.number);
-  box.addEventListener("click", function (e) { e.stopPropagation(); box.classList.toggle("turned"); });
+  if (tap) box.addEventListener("click", function (e) { e.stopPropagation(); box.classList.toggle("turned"); });
+  else box.style.cursor = "default";
   return box;
 }
 
@@ -290,15 +313,21 @@ function Phone(host, mini) {
     broadcast(["You", "blue", text, 0, me.on === null ? 0 : me.on]); me.input.value = ""; me.typing(); me.tray(false); me.bottom(true);
   }
   var holding = null, sentByHold = false;
-  this.send.addEventListener("pointerdown", function () {   // with Hold to send on, the button has to be held
+  var ring = document.createElementNS("http://www.w3.org/2000/svg", "svg");   // the ring that closes while the button is held
+  ring.setAttribute("viewBox", "0 0 38 38"); ring.setAttribute("class", "ring");
+  ring.innerHTML = '<circle cx="19" cy="19" r="17.5" class="track"/><circle cx="19" cy="19" r="17.5" class="fill" pathLength="1"/>';
+  this.send.appendChild(ring);
+  function letGo() { clearTimeout(holding); me.send.classList.remove("holding"); }
+  this.send.addEventListener("pointerdown", function () {   // with Hold to send on (the app's default), a second's hold sends
     if (!me.options_.hold) return;
-    holding = setTimeout(function () { sentByHold = true; sendNow(); }, 450);
+    me.send.classList.add("holding");
+    holding = setTimeout(function () { sentByHold = true; letGo(); sendNow(); }, 1000);
   });
-  ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) { me.send.addEventListener(n, function () { clearTimeout(holding); }); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) { me.send.addEventListener(n, letGo); });
   composer.addEventListener("submit", function (e) {
     e.preventDefault();
     if (sentByHold) { sentByHold = false; return; }
-    if (me.options_.hold) { me.note("Hold the button to send"); return; }
+    if (me.options_.hold) return;   // a tap does nothing
     sendNow();
   });
   this.drawer = add(column, "div", "tray");   // filled the first time it opens
@@ -310,7 +339,7 @@ function Phone(host, mini) {
   this.toast = add(screen, "div", "toast");
 
   if (mini) { Array.prototype.forEach.call(sim.querySelectorAll("button, input"), function (n) { n.tabIndex = -1; }); }
-  this.options_ = { darken: true, hold: false, latency: false, background: true, pip: true, minimize: true, hosts: true, cushion: false, volume: true, size: 13 };
+  this.options_ = { darken: true, hold: true, latency: false, background: true, pip: true, minimize: true, hosts: true, cushion: false, volume: true, size: 13 };
   log.forEach(function (m) { me.say(m); });
   this.theme(); this.tell(); this.sync();
 }
@@ -488,7 +517,7 @@ Phone.prototype.settings = function (page) {
     add(b, "span", "", label); add(b, "i", "switch");
   }
   if (page === "profile") {
-    body.appendChild(idCard());
+    body.appendChild(idCard(true));
     foot("Tap the card to flip it.");
     var acct = group("Account"), signed = add(acct, "div", "row");
     add(signed, "span", "", "Signed in as"); add(signed, "span", "value", CARD.name);
@@ -725,8 +754,8 @@ TV.prototype.layout = function () {   // chat as floating over the video, pinned
 };
 TV.prototype.sync = function () {
   var me = this, p = G.poll;
-  drawPoll(this.poll, null);
-  drawPoll(this.float, null);
+  drawTVPoll(this.poll);
+  drawTVPoll(this.float);
   this.float.classList.toggle("on", !!(p && !p.gone));
   drawPin(this.pin, this);
   this.lines.scrollTop = this.lines.scrollHeight;
@@ -831,7 +860,7 @@ tvs.forEach(function (t) { t.show(STILLS[0]); });
 // a poll turns up a few seconds in, runs, ends, and is gone for good
 setTimeout(function () {
   G.poll = { question: "Where are you watching?", options: ["Apple TV", "iPhone", "The website"], totals: [5, 2, 1], mine: 0,
-             length: 40000, ends: Date.now() + 40000, ended: false, gone: false };
+             length: 22000, ends: Date.now() + 22000, ended: false, gone: false };
   everyone().forEach(function (s) { s.sync(); });
 }, 5000);
 
@@ -842,7 +871,7 @@ setInterval(function () {
   if (document.hidden) return;
   var p = G.poll;
   if (p && !p.gone) {
-    if (!p.ended && Date.now() > p.ends) { p.ended = true; everyone().forEach(function (s) { s.sync(); }); setTimeout(function () { p.gone = true; everyone().forEach(function (s) { s.sync(); }); }, 9000); }
+    if (!p.ended && Date.now() > p.ends) { p.ended = true; everyone().forEach(function (s) { s.sync(); }); setTimeout(function () { p.gone = true; everyone().forEach(function (s) { s.sync(); }); }, 6000); }
     else if (!p.ended && beat % 4 === 0) { p.totals[Math.random() < .64 ? 0 : Math.random() < .75 ? 1 : 2]++; everyone().forEach(function (s) { s.sync(); }); }
     ticks();
   }

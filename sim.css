@@ -7,7 +7,7 @@
 .sim.light { --bg: #fff; --ink: #111; --dim: #8a8a8e; --raised: rgba(0,0,0,.075); --hi: #d5eaff; --green: #558a2a;
   --blue: #3d79a6; --grey: #3c3c43; --teal: #17917f; --leaf: #3d8f1c; --pink: #d11fc4; --tint: #0d6bc7; }
 .screen { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; border-radius: 37px;
-  background: var(--bg); color: var(--ink); transition: background .3s, color .3s; }
+  background: var(--bg); color: var(--ink); transition: background-color .25s ease, color .25s ease; }
 .ico { display: inline-flex; } .ico svg { width: 1em; height: 1em; display: block; }
 .sim button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
 .column { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -59,16 +59,15 @@
 .pollcard .pq { display: flex; justify-content: space-between; align-items: start; gap: 8px; font-weight: 700; }
 .sim .pollcard .shut { opacity: .65; font-size: 12px; padding: 3px; }
 .pollcard .pm { display: flex; justify-content: space-between; color: var(--dim); font-size: 10px; margin: 3px 0 6px; }
-.sim .pollcard .po, .tv-wrap .pollcard .po { display: block; width: 100%; margin-bottom: 6px; font-size: 12px; font-weight: 600; text-align: left; }
-.pollcard .pt { display: flex; justify-content: space-between; }
+.sim .pollcard .po, .pollcard .pt { display: flex; justify-content: space-between; }
 .pollcard .po em { font-style: normal; font-weight: 400; color: var(--dim); font-size: 11px; }
 .pollcard .po.mine { color: var(--tint); }
 .pollcard .po i, .pollcard .ptimer { display: block; height: 5px; border-radius: 3px; margin-top: 3px; background: linear-gradient(90deg, #850000 var(--share, 0%), rgba(128,128,128,.3) var(--share, 0%)); transition: background .3s; }
 .pollcard .ptimer { margin-top: 2px; height: 3px; background: linear-gradient(90deg, #0079bf var(--share, 100%), rgba(128,128,128,.3) var(--share, 100%)); }
 .pin { flex: none; position: relative; }
 .pin:not(:empty) { padding: 6px 10px 0; font-size: 13px; }
-.pincard { position: relative; border-radius: 1.4em; background: var(--raised); padding: .65em 2.9em .65em .95em; }
-.pincard .line { padding: 0; line-height: 1.5; }
+.pincard { position: relative; border-radius: 1.4em; background: var(--raised); padding: .55em 2.5em .95em .7em; }
+.pincard .line { padding: 0; line-height: 1.35; }
 .sim .pinx, .sim .pinback { display: grid; place-items: center; width: 1.55em; height: 1.55em; border-radius: 50%; background: var(--raised); font-size: 12px; opacity: .8; }
 .sim .pinx { position: absolute; right: .6em; top: .6em; }
 .pinslot { display: flex; } .pinslot:empty { display: none; }
@@ -79,14 +78,13 @@
 .sim .more.on { display: block; }
 .lines { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-mask-image: linear-gradient(transparent, #000 16px); mask-image: linear-gradient(transparent, #000 16px); display: flex; flex-direction: column; padding: 4px 0; scrollbar-width: none; }
 .lines > :first-child { margin-top: auto; }
-.line { flex: none; padding: 3px 11px; overflow-wrap: anywhere; }
+.line { flex: none; padding: 4px 11px; overflow-wrap: anywhere; }
 .sim .line .nick { font-weight: 650; vertical-align: baseline; }
-.sim .line .nick.rainbow { background: linear-gradient(90deg, #f55, #fa2, #ec3, #8d4); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .line.lit { background: var(--hi); }
 .line .quote { color: var(--green); }
-.line .emote { display: inline-block; vertical-align: middle; margin: -3px 1px; zoom: .75; background-repeat: no-repeat; }
+.line .emote { display: inline-block; vertical-align: middle; margin: -20px 1px; zoom: .75; background-repeat: no-repeat; }   /* never taller than the text line, so every message sits the same distance apart */
 /* combos, as on the site but sized for a chat line so the count never crowds the emote or runs off the bottom */
-.line.combo-line { display: flex; align-items: center; gap: 4px; min-height: 2.5em; }
+.line.combo-line { display: flex; align-items: center; gap: 4px; min-height: 2.5em; contain: paint; }
 .line.combo-line .emote { flex: none; margin: 0 2px 0 0; }
 .line.combo-line .chat-combo { flex: none; padding-left: .3em; white-space: nowrap; line-height: 1.15; }
 .line.combo-line .chat-combo .hit { display: inline-block; transform-origin: left center; animation: app-hit 600ms 1; }
@@ -106,8 +104,6 @@
 .composer { display: flex; align-items: center; gap: 8px; padding: 6px 10px 18px; flex: none; }
 .sim .composer input { flex: 1; min-width: 0; height: 34px; border: 0; border-radius: 18px; padding: 0 13px; background: var(--raised); font-size: 16px; outline: 0; user-select: text; -webkit-user-select: text; }
 .sim .composer .face { font-size: 23px; opacity: .65; }
-.sim .composer .send { display: none; font-size: 27px; color: var(--tint); }
-.sim.drafting .composer .send { display: block; }
 .tray { display: flex; flex: none; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 4px; max-height: 0; overflow: hidden; padding: 0 8px; margin-top: 0; background: var(--raised);
   visibility: hidden; transition: max-height .3s ease, padding .3s ease, margin .3s ease, visibility .3s; }
 .traying .tray { max-height: 150px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 8px 16px; margin-top: -10px; visibility: visible; }
@@ -235,12 +231,6 @@
 .tv-paused { margin-left: auto; font-style: normal; font-variant-numeric: tabular-nums; }
 .tv-cards:not(:empty) { flex: none; }
 .tv-poll:not(:empty), .tv-float.on { padding: 10px 12px 11px; border-radius: 14px; background: rgba(255,255,255,.1); margin-bottom: 8px; font-size: var(--cf); }
-.tv-wrap .pollcard { --tint: #5cadf2; }
-.tv-wrap .pollcard .po { font-size: calc(var(--cf) * .9); }
-.tv-wrap .pollcard .po .n { display: none; }
-.tv-wrap .pollcard .pm, .tv-wrap .pollcard .po em { color: var(--dim); }
-.tv-wrap .pollcard .pm, .tv-wrap .pollcard .pq { font-size: calc(var(--cf) * .85); }
-.tv-wrap .pollcard .pq { font-weight: 650; font-size: var(--cf); }
 .tv-poll:empty { display: none; }
 .tv-float { position: absolute; top: 76px; right: 40px; width: var(--cw); display: none; z-index: 3; }
 .side-left .tv-float { right: auto; left: 40px; }
@@ -257,9 +247,9 @@
 .tv-lines { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; font-size: var(--cf); scrollbar-width: none; -webkit-mask-image: linear-gradient(transparent, #000 16px); mask-image: linear-gradient(transparent, #000 16px); }
 .tv-lines::-webkit-scrollbar { width: 0; }
 .tv-lines > :first-child { margin-top: auto; }
-.tv-wrap .line { padding: 3px 2px; }
+.tv-wrap .line { padding: 4px 2px; }
 .tv-wrap .line .nick { font-weight: 650; }
-.tv-wrap .line .emote { zoom: calc(var(--cf) / 21); margin: -3px 1px; }
+.tv-wrap .line .emote { zoom: calc(var(--cf) / 21); margin: -20px 1px; }
 
 /* Settings, laid out like tvOS's own: what the row does on the left, grouped rows on the right */
 .tv-settings { position: absolute; inset: 0; display: none; padding: 34px 38px 0 52px; gap: 44px; background: rgba(0,0,0,.62); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); z-index: 6; }
@@ -340,3 +330,27 @@
 .sim .settings .link-button { color: var(--tint); }
 .settings a.row { text-decoration: none; }
 .settings .group:empty { display: none; }
+
+/* a T5 name: the rainbow slides along behind the letters */
+.line .nick.rainbow { background: linear-gradient(90deg, #ff4040, #ffa61a, #fff233, #4de659, #4d99ff, #bf59ff, #ff4040) 0 0 / 16em 100% repeat-x;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: rainbow 3s linear infinite; }
+@keyframes rainbow { from { background-position: -16em 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .line .nick.rainbow { animation: none; } }
+/* hold to send: the ring that closes */
+.sim .composer .send { position: relative; display: none; place-items: center; width: 38px; height: 38px; margin: -5px; border-radius: 50%; font-size: 27px; color: var(--tint); }
+.sim.drafting .composer .send { display: grid; }
+.send .ico { transition: transform .15s; }
+.send.holding .ico { transform: scale(.84); }
+.send .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 3; opacity: 0; transition: opacity .18s; }
+.send .ring .track { stroke: rgba(128,128,128,.28); }
+.send .ring .fill { stroke: var(--tint); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.send.holding .ring { opacity: 1; }
+.send.holding .ring .fill { stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+/* the Apple TV's poll, in its own style */
+.tp-head { display: flex; justify-content: space-between; margin-bottom: .3em; font-size: .75em; font-weight: 500; color: var(--dim); font-variant-numeric: tabular-nums; }
+.tp-q { margin-bottom: .45em; font-weight: 600; }
+.tv-wrap .tp-row { display: flex; justify-content: space-between; gap: .6em; width: 100%; margin-bottom: .35em; padding: .38em .6em; border-radius: .6em; color: #fff; text-align: left; font-size: .9em;
+  background: linear-gradient(90deg, rgba(255,255,255,.22) var(--share, 0%), rgba(255,255,255,.08) var(--share, 0%)); transition: background .2s; }
+.tv-wrap .tp-row.mine span:first-child::before { content: "✓ "; }
+.tp-hint { margin-top: .2em; font-size: .75em; color: var(--dim); }
+.tv-wrap .ptimer { height: 5px; margin-top: .55em; border-radius: 3px; background: linear-gradient(90deg, #0079bf var(--share, 100%), transparent var(--share, 100%)); }
