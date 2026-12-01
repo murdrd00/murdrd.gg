@@ -9,13 +9,14 @@ var SAMPLE = [["bluecheese", "blue", "watching this on my phone DankWave"], ["lu
   ["livingroom", "grey", "chat fits so well FISHIES", 1], ["remotecontrol", "rainbow", "emotes even animate OOOO"],
   ["nightowl", "blue", "posting this from the app AngelThump"], ["sidequest", "grey", "best seat in the house MotherFuckinGame"],
   ["bluecheese", "blue", "audio only in the car DankWave"], ["porchlight", "teal", "CINEMA movie night"],
-  ["lurker", "blue", "OMEGALUL no shot", 1], ["halfdome", "leaf", "who put this on"]];
+  ["lurker", "blue", "OMEGALUL no shot", 1], ["Aristortle", "grey", "PepoTurtle"], ["halfdome", "leaf", "who put this on"]];
 var EMBEDS = [["Destiny", 69420, "memein' and streamin'"], ["anythingelse", 636, "News & Politics - Something Else?"], ["dggJams", 3, "DGG Radio"]];
 var CONNECTED = EMBEDS.reduce(function (n, e) { return n + e[1]; }, 0).toLocaleString("en-US");   // everyone on every embed
 function viewers(i) { return EMBEDS[i][1].toLocaleString("en-US"); }
 var COMBOS = ["AngelThump", "OOOO", "FISHIES", "DankWave"];
 var STILLS = ["{{STILL0}}", "{{STILL1}}", "{{STILL2}}"];
 var CARD = {{CARD}};
+var QR = {{QR}};
 var ALL = {{EMOTE_LIST}}, BY_NAME = {};   // every emote on the site: name, file, width, height
 ALL.forEach(function (e) { BY_NAME[e[0]] = e; });
 var CDN = "https://cdn.destiny.gg/4.68.0/emotes/";
@@ -158,9 +159,10 @@ function drawPoll(box, shut) {
 }
 function drawPin(box, owner) {
   box.textContent = "";
+  if (owner.pinSlot) owner.pinSlot.textContent = "";
   if (owner.pinShut) {
-    var again = key(box, "pinback", "Show the pinned message", "pin", function () { owner.pinShut = false; owner.sync(); });
-    return again;
+    key(owner.pinSlot || box, "pinback", "Show the pinned message", "pin", function () { owner.pinShut = false; owner.sync(); });
+    return;
   }
   var card = add(box, "div", "pincard"), line = lineFor(PIN);
   card.appendChild(line);
@@ -171,6 +173,17 @@ function ticks() {   // the bar that runs down while a poll is open
   if (!p || p.gone) return;
   var share = p.ended ? 0 : Math.max(0, Math.min(1, (p.ends - Date.now()) / p.length)) * 100;
   $$(".ptimer").forEach(function (t) { t.style.setProperty("--share", share + "%"); });
+}
+
+function qrCode(which) {
+  var q = QR[which], svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "-2 -2 " + (q.n + 4) + " " + (q.n + 4)); svg.setAttribute("class", "qr");
+  var back = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  back.setAttribute("x", -2); back.setAttribute("y", -2); back.setAttribute("width", q.n + 4); back.setAttribute("height", q.n + 4); back.setAttribute("fill", "#fff");
+  var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", q.d); path.setAttribute("fill", "#000"); path.setAttribute("shape-rendering", "crispEdges");
+  svg.appendChild(back); svg.appendChild(path);
+  return svg;
 }
 
 // the profile card from destiny.gg, as the apps draw it: tap to turn it over
@@ -279,6 +292,7 @@ Phone.prototype.bottom = function (force) {
   var l = this.lines;
   if (force || l.scrollHeight - l.scrollTop - l.clientHeight < 120) l.scrollTop = l.scrollHeight;
 };
+Phone.prototype.stick = function () { this.bottom(); };
 Phone.prototype.sync = function () {   // the poll and the pin, as everyone has them
   var me = this, p = G.poll;
   this.node.classList.toggle("polling", !!(p && !p.gone && !this.pollShut) && drawPoll(this.poll, function () { me.pollShut = true; me.sync(); }));
@@ -295,6 +309,7 @@ Phone.prototype.say = function (m) {
   var line = lineFor(m);
   if (m.combo) { m.lines = m.lines || []; m.lines.push(line); }
   else {
+    (m.nodes = m.nodes || []).push(line);
     if (this.highlighted[m[0]]) line.classList.add("lit");
     var nick = $(".nick", line);
     var button = make("button", nick.className, nick.textContent);
@@ -426,8 +441,7 @@ Phone.prototype.settings = function (page) {
   s.textContent = ""; s.className = "sheet settings";
   var head = add(s, "div", "head");
   if (page === "profile") {
-    var backKey = key(head, "go-back", "", "back", function () { me.settings("settings"); });
-    backKey.appendChild(document.createTextNode("Settings"));
+    key(head, "go-back", "Back", "back", function () { me.settings("settings"); });
     add(head, "b", "", "Profile"); add(head, "span", "gap");
   } else {
     add(head, "span", "gap"); add(head, "b", "", "Settings");
@@ -437,7 +451,7 @@ Phone.prototype.settings = function (page) {
   function group(title) { if (title) add(body, "div", "title", title); return add(body, "div", "group"); }
   function foot(text) { add(body, "p", "foot", text); }
   function toggle(box, label, name) {
-    var b = key(box, "row", "", null, function () { set[name] = !set[name]; me.apply(); me.settings(page); });
+    var b = key(box, "row", "", null, function () { set[name] = !set[name]; b.setAttribute("aria-checked", set[name]); me.apply(); });
     b.setAttribute("role", "switch"); b.setAttribute("aria-checked", set[name]);
     add(b, "span", "", label); add(b, "i", "switch");
   }
@@ -445,9 +459,13 @@ Phone.prototype.settings = function (page) {
     body.appendChild(idCard());
     foot("Tap the card to flip it.");
     var acct = group("Account"), signed = add(acct, "div", "row");
-    add(signed, "span", "", "Signed in as"); add(signed, "span", "value", "You");
+    add(signed, "span", "", "Signed in as"); add(signed, "span", "value", CARD.name);
     var site = add(acct, "a", "row link", "View public profile");
     site.href = "https://www.destiny.gg/u/" + CARD.name; site.target = "_blank"; site.rel = "noopener";
+    var edit = add(acct, "a", "row link", "Edit profile on destiny.gg");
+    edit.href = "https://www.destiny.gg/profile"; edit.target = "_blank"; edit.rel = "noopener";
+    var out = group(""), leave = key(out, "row danger", "", null, function () { me.note("Staying signed in here"); });
+    leave.textContent = "Sign out";
   } else {
     var account = group("Account");
     var profile = key(account, "row", "", null, function () { me.settings("profile"); });
@@ -456,9 +474,10 @@ Phone.prototype.settings = function (page) {
     var chat = group("Chat"), size = add(chat, "div", "row");
     add(size, "span", "", "Text size");
     var step = add(size, "span", "stepper");
-    key(step, "", "Smaller text", null, function () { set.size = Math.max(12, set.size - 1); me.apply(); me.settings(page); }).textContent = "−";
-    add(step, "b", "", String(set.size));
-    key(step, "", "Larger text", null, function () { set.size = Math.min(22, set.size + 1); me.apply(); me.settings(page); }).textContent = "+";
+    var number = null;
+    key(step, "", "Smaller text", null, function () { set.size = Math.max(12, set.size - 1); number.textContent = set.size; me.apply(); }).textContent = "−";
+    number = add(step, "b", "", String(set.size));
+    key(step, "", "Larger text", null, function () { set.size = Math.min(22, set.size + 1); number.textContent = set.size; me.apply(); }).textContent = "+";
     toggle(chat, "Darken other embeds' chat", "darken");
     toggle(chat, "Hold to send", "hold");
     var streams = group("Streams");
@@ -466,6 +485,14 @@ Phone.prototype.settings = function (page) {
      ["Minimize latency", "minimize"], ["Follow hosts", "hosts"], ["Extra buffer on mobile data", "cushion"],
      ["Auto volume in audio only", "volume"]].forEach(function (r) { toggle(streams, r[0], r[1]); });
     foot("Minimize latency is Kick only. Extra buffer plays about 20 seconds behind on mobile data to ride out dead spots. Auto volume is Kick and Twitch.");
+    var gone = Object.keys(me.ignored).filter(function (n) { return me.ignored[n]; });
+    if (gone.length) {
+      var ign = group("Ignored");
+      gone.forEach(function (nick) {
+        var r = add(ign, "div", "row"); add(r, "span", "", nick);
+        key(r, "link-button", "", null, function () { me.ignored[nick] = false; me.settings(page); }).textContent = "Unignore";
+      });
+    }
     var about = group("About"), version = add(about, "div", "row");
     add(version, "span", "", "Version"); add(version, "span", "value", "{{VERSION}}");
   }
@@ -495,7 +522,7 @@ var TV_TEXT = {
   "Minimize latency": "Kick only. Off runs about 15 seconds behind.",
   "Crop black bars": "With chat pinned, zooms in when a stream has black bars built in, like a 4:3 show sent as widescreen.",
   "Follow hosts": "Switches when the mods host something or Destiny goes live. Ask offers it first.",
-  "About DGGTV": "Unofficial fan app by murdrd. Version {{VERSION}}."
+  "About DGGTV": "Unofficial fan app by murdrd. Version {{VERSION}}. Scan for the source.\n\nAV1 playback uses dav1d, © 2018-2019 VideoLAN and dav1d authors, BSD 2-Clause licence."
 };
 var TV_ROWS = [
   ["Account", [["go", "Profile"]]],
@@ -509,7 +536,7 @@ var TV_ROWS = [
 
 function TV(host) {
   var me = this;
-  this.opts = { chat: true, darken: true, side: "Right", style: "Overlay", oled: false, width: 540, size: 21, preview: true, delay: 4,
+  this.opts = { chat: true, darken: true, side: "Right", style: "Pinned", oled: false, width: 540, size: 21, preview: true, delay: 4,
                 latency: "Auto-hide", minimize: true, crop: true, hosts: "Automatic" };
   this.on = null; this.focused = 0; this.pending = []; this.paused = false;
   var set = add(host, "div", "tv-set"), wrap = add(set, "div", "tv-wrap"), glass = add(wrap, "div", "tv-glass"), view = add(glass, "div", "tv-screen");
@@ -547,7 +574,7 @@ function TV(host) {
 
   var chat = this.chat = add(view, "div", "tv-panel tv-chat");
   var conn = add(chat, "div", "tv-connected");
-  add(conn, "span", "", CONNECTED + " connected"); this.paused_ = add(conn, "em", "tv-paused");
+  add(conn, "span", "", CONNECTED + " connected"); this.pinSlot = add(conn, "span", "tv-pinslot"); this.paused_ = add(conn, "em", "tv-paused");
   this.cards = add(chat, "div", "tv-cards pollcard");
   this.poll = add(this.cards, "div", "tv-poll"); this.pin = add(this.cards, "div", "pin");
   this.lines = add(chat, "div", "tv-lines");
@@ -569,9 +596,11 @@ function TV(host) {
 TV.prototype.say = function (m) {
   var line = lineFor(m);
   if (m.combo) { m.lines = m.lines || []; m.lines.push(line); }
+  else (m.nodes = m.nodes || []).push(line);
   if (this.paused) { this.pending.push(line); this.scrolled(true); return; }
   this.add(line);
 };
+TV.prototype.stick = function () { if (!this.paused) this.lines.scrollTop = this.lines.scrollHeight; };
 TV.prototype.add = function (line) {
   this.lines.appendChild(line);
   while (this.lines.children.length > 40) this.lines.removeChild(this.lines.firstChild);
@@ -660,13 +689,25 @@ TV.prototype.settings = function (page) {
   var info = add(s, "div", "tv-set-info");
   add(info, "h2", "", page === "profile" ? "Profile" : "Settings");
   var title = add(info, "b", "", ""), detail = add(info, "p", "");
-  function tell(name) { title.textContent = name || ""; detail.textContent = TV_TEXT[name] || ""; }
+  var extra = add(info, "div", "tv-set-extra");
+  function tell(name) {
+    title.textContent = name || ""; detail.textContent = TV_TEXT[name] || ""; extra.textContent = "";
+    if (name === "About DGGTV") { extra.appendChild(qrCode("source")); add(extra, "small", "", "github.com/murdrd00/dgg-tv"); }
+  }
   if (page === "profile") {
-    var cardBox = add(s, "div", "tv-set-profile");
-    cardBox.appendChild(idCard());
+    info.remove();
+    var cardBox = add(s, "div", "tv-set-profile"), leftCol = add(cardBox, "div", "tv-pcol");
+    add(leftCol, "h2", "", "Profile"); leftCol.appendChild(idCard());
     var side = add(cardBox, "div", "tv-set-buttons");
-    key(side, "tv-set-row", "", null, function () { cardBox.firstChild.classList.toggle("turned"); }).textContent = "Turn the card over";
-    key(side, "tv-set-row", "", null, function () { me.settings(); }).textContent = "Done";
+    add(side, "p", "tv-set-who", CARD.name);
+    [["Turn the card over", function () { leftCol.querySelector(".idcard").classList.toggle("turned"); }], ["Change Login Key", null], ["Sign Out", null],
+     ["Done", function () { me.settings(); }]].forEach(function (b) {
+      var r = key(side, "tv-set-row", "", null, b[1] || function () {});
+      r.textContent = b[0];
+      r.addEventListener("pointerenter", function () { $$(".tv-set-row.hot", s).forEach(function (x) { x.classList.remove("hot"); }); r.classList.add("hot"); });
+    });
+    var edit = add(side, "div", "tv-set-edit"); edit.appendChild(qrCode("edit"));
+    add(edit, "small", "", "Scan to edit your profile on destiny.gg");
     return;
   }
   var list = add(s, "div", "tv-set-list");
@@ -681,26 +722,34 @@ TV.prototype.settings = function (page) {
     g[1].forEach(function (d) {
       var kind = d[0], name = d[1], k = d[2];
       if (kind === "switch" && d[3] === "pinned" && o.style !== "Pinned") return;
+      function done() { me.layout(); me.dim(); me.poke(); }
       if (kind === "go") {
         var r = row(box, name, function () { me.settings("profile"); });
         add(r, "span", "", name); var v = add(r, "span", "value", "You"); v.appendChild(icon("next"));
       } else if (kind === "switch") {
-        var sw = row(box, name, function () { o[k] = !o[k]; me.changed(k); });
+        var sw = row(box, name, function () { o[k] = !o[k]; sw.setAttribute("aria-checked", !!o[k]); if (k === "preview" && o[k]) me.show(STILLS[me.focused]); done(); });
         sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", !!o[k]);
         add(sw, "span", "", name); add(sw, "i", "switch");
       } else if (kind === "pick") {
-        var pk = row(box, name, function () { o[k] = d[3][(d[3].indexOf(o[k]) + 1) % d[3].length]; me.changed(k); });
-        add(pk, "span", "", name); add(pk, "span", "value", o[k]);
+        var shown = null;
+        var pk = row(box, name, function () {
+          o[k] = d[3][(d[3].indexOf(o[k]) + 1) % d[3].length]; shown.textContent = o[k];
+          if (k === "style") me.settings(); else done();
+          if (k === "style") me.poke();
+        });
+        add(pk, "span", "", name); shown = add(pk, "span", "value", o[k]);
       } else if (kind === "slide") {
         var sl = row(box, name, function () {});
         add(sl, "span", "", name);
         var track = add(sl, "span", "track"), fill = add(track, "i");
         fill.style.width = (o[k] - d[3]) * 100 / (d[4] - d[3]) + "%";
-        add(sl, "span", "value", k === "delay" && o[k] >= 15 ? "Never" : k === "delay" ? o[k] + "s" : String(o[k]));
+        var num = add(sl, "span", "value");
+        var show = function () { num.textContent = k === "delay" && o[k] >= 15 ? "Never" : k === "delay" ? o[k] + "s" : String(o[k]); fill.style.width = (o[k] - d[3]) * 100 / (d[4] - d[3]) + "%"; };
+        show();
         sl.addEventListener("click", function (e) {
           var b = track.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width));
           if (!b.width) return;
-          o[k] = Math.round((d[3] + f * (d[4] - d[3])) / d[5]) * d[5]; me.changed(k);
+          o[k] = Math.round((d[3] + f * (d[4] - d[3])) / d[5]) * d[5]; show(); done();
         });
       } else {
         var pl = row(box, name, function () {});
@@ -708,17 +757,11 @@ TV.prototype.settings = function (page) {
       }
     });
   });
-  var done = key(add(list, "div", "tv-set-group"), "tv-set-row center", "", null, function () { s.classList.remove("on"); me.node.classList.remove("setting"); });
+  var done = key(add(list, "div", "tv-set-group apart"), "tv-set-row center", "", null, function () { s.classList.remove("on"); me.node.classList.remove("setting"); });
   done.textContent = "Done";
   done.addEventListener("pointerenter", function () { tell("Done"); $$(".tv-set-row.hot", s).forEach(function (x) { x.classList.remove("hot"); }); done.classList.add("hot"); });
   tell("");
   list.scrollTop = was;
-};
-TV.prototype.changed = function (k) {
-  this.layout(); this.dim();
-  if (k === "preview") { if (this.opts.preview) this.show(STILLS[this.focused]); }
-  this.settings();
-  this.poke();
 };
 
 // the apps follow the site's light or dark
@@ -744,7 +787,7 @@ setTimeout(function () {
 }, 5000);
 
 // one chat for every screen; a combo builds now and then
-var beat = 0, growing = null;
+var beat = 0, growing = null, starter = null, starterAt = 0;
 setInterval(function () {
   beat++;
   if (document.hidden) return;
@@ -755,14 +798,28 @@ setInterval(function () {
     ticks();
   }
   if (beat % 25 === 0) sims.forEach(function (s) { s.tell(); });
-  if (beat % 60 === 20) growing = broadcast({ combo: COMBOS[(beat / 60 | 0) % COMBOS.length], count: 2 });
-  else if (growing && growing === log[log.length - 1] && growing.count < 24) {
-    growing.count += 2;
-    (growing.lines || []).forEach(function (line) {
-      if (!line.isConnected) return;
-      comboSet(line, growing.count);
+  // a combo starts as an ordinary message; when the same emote comes again that line turns into the combo
+  if (beat % 60 === 20 && !starter && !growing) {
+    var who = [["sidequest", "grey"], ["bluecheese", "blue"], ["porchlight", "teal"], ["halfdome", "leaf"]][(beat / 60 | 0) % 4];
+    starter = broadcast([who[0], who[1], COMBOS[(beat / 60 | 0) % COMBOS.length]]); starterAt = beat + 2;
+  } else if (starter && beat >= starterAt) {
+    var c = { combo: starter[2], count: 2, lines: [] };
+    log[log.indexOf(starter)] = c;
+    (starter.nodes || []).forEach(function (node) {
+      if (!node.isConnected) return;
+      var line = lineFor(c); c.lines.push(line); node.replaceWith(line);
+      comboSet(line, 2);
     });
-  } else if (beat % 7 === 0) broadcast(SAMPLE[upNext++ % SAMPLE.length]);
+    starter = null; growing = c;
+    everyone().forEach(function (s) { s.stick(); });
+  } else if (growing && growing.count < 24) {
+    growing.count += 2;
+    growing.lines.forEach(function (line) {
+      if (line.isConnected) comboSet(line, growing.count);
+    });
+    if (growing.count >= 24) growing = null;
+    everyone().forEach(function (s) { s.stick(); });
+  } else if (beat % 7 === 0 && !starter) broadcast(SAMPLE[upNext++ % SAMPLE.length]);
 }, 200);
 // a screen that was hidden when built has no height yet, so settle it at the newest line when shown
 function settle() { everyone().forEach(function (p) { p.lines.scrollTop = p.lines.scrollHeight; }); }

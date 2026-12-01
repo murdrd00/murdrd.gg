@@ -218,6 +218,7 @@ def build():
               still("frame_anythingelse.png"), still("frame_dggjams.png")]
     for n, picture in enumerate(stills):
         page = page.replace("{{STILL%d}}" % n, picture)
+    page = page.replace("{{QR}}", (ROOT / "assets" / "qr.json").read_text())
     page = page.replace("{{CARD}}", (ROOT / "assets" / "profile-card.json").read_text())
     page = page.replace("{{EMOTE_LIST}}", (ROOT / "assets" / "emote-list.json").read_text())
     page = page.replace("{{VERSION}}", "1.0")
