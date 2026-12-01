@@ -44,21 +44,21 @@ h2 { font-size: 1.8rem; letter-spacing: -.02em; }
 .hero p { margin-top: 14px; font-size: 1.2rem; color: var(--soft); }
 .hero p:empty { display: none; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
-.tile { position: relative; overflow: hidden; height: clamp(340px, 52vh, 520px); border-radius: 24px; padding: 26px 28px;
+.tile { position: relative; overflow: hidden; display: flex; flex-direction: column; height: clamp(360px, 52vh, 520px); border-radius: 24px; padding: 26px 28px;
   transition: transform .2s ease; }
 .tile:hover, .tile:focus-visible { transform: translateY(-6px); }
 .tile strong { display: block; font-size: 1.7rem; letter-spacing: -.02em; line-height: 1.15; }
-.tile > span:not(.peek) { display: block; margin-top: 4px; opacity: .82; }
+/* two lines kept for the description, so every card's picture starts and centres at the same height */
+.tile .kind { display: block; margin-top: 4px; min-height: 3.1em; opacity: .82; }
+.tile .art { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .tile.tv { background: linear-gradient(160deg, #2f63d8, #16255e); }
 .tile.touchbar { background: linear-gradient(160deg, #e8825f, #a84a30); color: #1d0d07; }
 .tile.ds { background: linear-gradient(160deg, #f2a516, #8a5a05); color: #1d1402; }
 .tile:not(.tv):not(.touchbar):not(.ds) { background: var(--card); }
-.peek { position: absolute; left: 50%; transform: translateX(-50%); transition: transform .3s ease; }
-.tile:hover .peek, .tile:focus-visible .peek { transform: translateX(-50%) translateY(-18px); }
-.peek.phone { top: 120px; width: min(62%, 230px); }
-.peek.capture { top: 130px; width: min(66%, 240px); border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
-.peek.mini { bottom: 22%; width: calc(100% - 40px); background: #000; border: 5px solid #1d0d07; border-radius: 18px; padding: 14px 0; }
-.peek.mini canvas { width: 80%; margin-inline: auto; }
+.tile .mini { width: 100%; background: #000; border: 5px solid #1d0d07; border-radius: 18px; padding: 14px 0; }
+.tile .mini canvas { width: 80%; margin-inline: auto; }
+.tile .capture { width: min(66%, 240px); border-radius: 12px; }
+.tile .soon-mark { font-size: 9rem; font-weight: 800; line-height: 1; opacity: .35; }
 
 .about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px 64px; padding-block: 96px 64px; }
 .me h2 { font-size: clamp(2rem, 3.6vw, 2.8rem); letter-spacing: -.03em; margin-bottom: 18px; }
@@ -126,7 +126,6 @@ li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; h
 
 .soon { text-align: center; padding-block: 8vh; }
 .soon p { margin-top: 18px; font-size: 1.5rem; font-weight: 650; color: var(--accent); }
-.peek.soon-mark { top: 42%; font-size: 9rem; font-weight: 800; line-height: 1; opacity: .35; }
 .captures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
 .captures img { width: 100%; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
 
@@ -175,7 +174,7 @@ body { position: relative; }
   .chips { margin-bottom: 28px; }
 }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
-@media (prefers-reduced-motion: reduce) { .tile, .peek { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 {{SIM_CSS}}</style>
 <script>document.documentElement.className = "js";</script>
 </head>

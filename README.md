@@ -14,7 +14,7 @@ Clawd's frames are drawn by [Touchbar Claude](https://github.com/murdrd00/touchb
 
 ## The phone demo
 
-`sim.js` and `sim.css` draw the DGG iPhone app and walk through its features with made-up chat. It doesn't talk to destiny.gg.
+`sim.js` and `sim.css` are a tap-around copy of the DGG iPhone app with made-up chat. It doesn't talk to destiny.gg.
 
 ## Live stats
 

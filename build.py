@@ -82,9 +82,9 @@ def view(p):
         body = (f'<div class="split"><div class="words">{words(p, p["name"])}'
                 f'<div class="tv-shot">{wide[0]}<p>The Apple TV app</p></div></div>'
                 '<div class="demo"><div class="stage"><div data-phone="full"></div></div>'
-                '<div class="tour" role="group" aria-label="Choose a feature"></div>'
-                '<button type="button" class="theme">Show light mode</button>'
-                '<p class="demo-note">A tour of the iPhone app, with made-up chat. Pick a feature, or tap the phone.</p></div></div>')
+                '<div class="under"><button type="button" class="theme"></button>'
+                '<button type="button" class="turn" aria-label="Turn the phone" title="Turn the phone"></button></div>'
+                '<p class="demo-note">The iPhone app, with made-up chat.</p></div></div>')
     elif look == "touchbar":
         acts = ["Read", "Search", "Edit", "Run tests", "Ask you", "Finish",
                 "Juggle", "Coffee", "Dance", "Shades", "Bubbles"]
@@ -109,15 +109,16 @@ def tile(p):
     """A project's door on the main page."""
     look = p["look"]
     if p.get("soon"):
-        art = '<span class="peek soon-mark">?</span>'
-    elif look == "tv":
-        art = '<span class="sim-peek" data-phone="mini" inert aria-hidden="true"></span>'  # drawn by sim.js
+        art = '<span class="soon-mark">?</span>'
+    elif look == "tv":   # both apps: the TV picture with the phone (drawn by sim.js) in front
+        tv = next(image(path, "") for path, alt in p["shots"] if alt.startswith("Apple TV"))
+        art = f'<span class="suite">{tv}<span class="suite-phone" data-phone="mini" inert aria-hidden="true"></span></span>'
     elif look == "touchbar":
-        art = '<span class="peek mini"><canvas class="clawd mini" width="316" height="120"></canvas></span>'
+        art = '<span class="mini"><canvas class="clawd mini" width="316" height="120"></canvas></span>'
     else:
-        art = image(p["shots"][0][0], "", "peek capture") if p["shots"] else ""
+        art = image(p["shots"][0][0], "", "capture") if p["shots"] else ""
     return (f'<a class="tile {esc(look)}" href="#{p["id"]}"><strong>{esc(p["short"])}</strong>'
-            f'<span>{esc(p["kind"])}</span>{art}</a>')
+            f'<span class="kind">{esc(p["kind"])}</span><span class="art">{art}</span></a>')
 
 
 def age():
