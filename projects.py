@@ -9,8 +9,8 @@
 # install            "" or a command to show with a Copy button
 
 # ---- About you. Anything left as "" is simply left off the page.
-HEADLINE = "Things I've made."
-INTRO = "Apps and experiments for the TV, the phone, the Touch Bar and the PC."
+HEADLINE = "Projects"
+INTRO = ""
 ABOUT_TITLE = "About me"
 ABOUT = [   # {age} is replaced with your age
     "I'm {age}, from Virginia, and I work in I.T.",
@@ -60,9 +60,9 @@ GITHUB = "https://github.com/murdrd00"
 PROJECTS = [
     {
         "id": "dgg",
-        "name": "DGG for Apple TV and iPhone",
-        "short": "DGG",
-        "kind": "Apple TV and iPhone app",
+        "name": "Native DGG apps",
+        "short": "DGG Apps",
+        "kind": "Built from scratch for Apple TV and iPhone",
         "blurb": "Destiny.gg as a real app: the Big Screen embeds, the streams and live chat, "
                  "on the TV or in your pocket.",
         "status": "Still in development, with no builds to install yet. "
@@ -114,8 +114,8 @@ PROJECTS = [
     },
     {
         "id": "cod",
-        "name": "Black Ops DS",
-        "short": "Black Ops DS",
+        "name": "Black Ops DS PC Recomp",
+        "short": "BODS PC Recomp",
         "kind": "Coming soon",
         "soon": True,          # shows a teaser only: no details or screenshots
         "blurb": "Coming soon.",

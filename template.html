@@ -17,7 +17,7 @@ body { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: col
   font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }
-button { font: inherit; color: inherit; cursor: pointer; }
+button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 img, canvas { display: block; max-width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
 .wrap { width: min(1180px, 100% - 48px); margin-inline: auto; }
@@ -42,6 +42,7 @@ h2 { font-size: 1.8rem; letter-spacing: -.02em; }
 /* ---- main page ---- */
 .hero { padding-block: clamp(20px, 5vh, 56px) clamp(24px, 4vh, 40px); }
 .hero p { margin-top: 14px; font-size: 1.2rem; color: var(--soft); }
+.hero p:empty { display: none; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
 .tile { position: relative; overflow: hidden; height: clamp(340px, 52vh, 520px); border-radius: 24px; padding: 26px 28px;
   transition: transform .2s ease; }
@@ -104,8 +105,8 @@ li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; h
 .status { margin-top: 16px; font-size: .85rem; color: var(--soft); }
 .next { align-self: flex-end; margin-top: 36px; font-weight: 650; border-bottom: 2px solid var(--accent); }
 
-.page.tv, .page.ds { cursor: crosshair; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.page.tv { cursor: pointer; }
+.view { touch-action: manipulation; }   /* quick taps don't zoom the page */
+.page.tv, .page.ds { user-select: none; -webkit-user-select: none; }
 .devices { position: relative; padding-bottom: 34%; }
 .devices .tv img { width: 100%; }
 .phone { position: absolute; width: 22%; bottom: 0; filter: drop-shadow(0 18px 30px rgba(0,0,0,.55)); }
@@ -113,7 +114,7 @@ li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; h
 .phone.b { right: -1%; }
 
 .bar { border: 7px solid #55565e; border-radius: 22px; background: #000; overflow: hidden; }
-.bar canvas { width: 100%; cursor: pointer; }
+.bar canvas { width: 100%; }
 .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block: 18px 40px; }
 .chips button { background: var(--card); border: 0; border-radius: 99px; padding: 6px 15px; font-size: .92rem; }
 .chips button[aria-pressed="true"] { background: var(--accent); color: var(--bg); font-weight: 650; }
@@ -134,8 +135,10 @@ li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; h
 footer { font-size: .88rem; color: var(--soft); padding-block: 18px 28px; display: flex; justify-content: space-between; }
 
 /* ---- things that pop ---- */
-#fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
+body { position: relative; }
+#fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
 #fx > * { position: absolute; left: 0; top: 0; }
+.plant { background-repeat: no-repeat; image-rendering: pixelated; }
 .emote { display: block; background-repeat: no-repeat; image-rendering: auto; }
 /* the combo line, as destiny.gg styles it (from its chat stylesheet) */
 .combo { display: flex; align-items: center; white-space: nowrap; transition: opacity .4s; font: 16px/2em Roboto, Helvetica, "Trebuchet MS", Verdana, sans-serif; }
@@ -213,7 +216,7 @@ function route(animate) {
     root.setAttribute("data-view", view.id);
     $$("nav a").forEach(function (a) { a.toggleAttribute("aria-current", a.getAttribute("href") === (view.id === "home" ? "#" : "#" + view.id)); });
     document.title = view.id === "home" ? "{{HANDLE}}" : view.getAttribute("data-title") + " — {{HANDLE}}";
-    fx.textContent = ""; combo = null;
+    fx.textContent = ""; combo = null; plants = [];
     var about = id === "about" && $("#about");   // About lives at the bottom of the main page
     if (about) {
       about.scrollIntoView();
@@ -256,10 +259,11 @@ function finish(c) {   // "Hits" becomes "C-C-C-COMBO", then the line leaves
   var wait = c.count > 1 ? 3000 : 700;
   setTimeout(function () { c.node.style.opacity = 0; setTimeout(function () { c.node.remove(); }, 420); }, wait);
 }
+// "The same spot": a mouse has to be within 2px; a finger can't be, so it gets a thumb's width and a bit longer.
+function near(a, x, y, finger) { return Math.hypot(x - a.x, y - a.y) <= (finger ? 60 : 2); }
 function chat(x, y, finger) {
-  var now = performance.now();
-  var slack = finger ? 24 : 2;   // a mouse has to hit the same spot; no finger can
-  var same = combo && !combo.finished && now - combo.time < 1100 && Math.hypot(x - combo.x, y - combo.y) <= slack;
+  var now = performance.now(), patience = finger ? 1600 : 1100;
+  var same = combo && !combo.finished && now - combo.time < patience && near(combo, x, y, finger);
   if (same) {
     combo.count++; combo.time = now;
     var copy = el("", x, y); copy.appendChild(emote(combo.name));   // another one joins the pile
@@ -270,7 +274,8 @@ function chat(x, y, finger) {
     if (combo) finish(combo);
     $$(".combo", fx).forEach(function (old) {   // a finished line gives up its place to a new one on top of it
       var r = old.getBoundingClientRect();
-      if (y > r.top - 40 && y < r.bottom + 40 && x > r.left - 90 && x < r.right + 90) old.remove();
+      var px = x - scrollX, py = y - scrollY;   // the box is measured against the window
+      if (py > r.top - 40 && py < r.bottom + 40 && px > r.left - 90 && px < r.right + 90) old.remove();
     });
     var name = NAMES[(Math.random() * NAMES.length) | 0];
     if (name === last) name = NAMES[(NAMES.indexOf(name) + 1) % NAMES.length];
@@ -283,10 +288,10 @@ function chat(x, y, finger) {
     c.text.className = "chat-combo x" + (n >= 50 ? 50 : n >= 30 ? 30 : n >= 20 ? 20 : n >= 10 ? 10 : n >= 5 ? 5 : 2);
     c.text.innerHTML = '<i class="count">' + n + '</i> <i class="x">X</i> <i class="hit">Hits</i> <i class="done">C-C-C-COMBO</i>';
   }
-  var left = Math.max(8, Math.min(c.x - c.node.firstChild.offsetWidth / 2, innerWidth - c.node.offsetWidth - 8));   // stays on screen
+  var left = Math.max(8, Math.min(c.x - c.node.firstChild.offsetWidth / 2, root.clientWidth - c.node.offsetWidth - 8));   // stays on screen
   c.node.style.transform = "translate(" + left + "px," + (c.y - c.node.offsetHeight / 2) + "px)";
   clearTimeout(c.timer);
-  c.timer = setTimeout(function () { finish(c); }, 1100);
+  c.timer = setTimeout(function () { finish(c); }, patience);
 }
 
 // Black Ops: a hit marker and some points.
@@ -316,6 +321,31 @@ function pixels(x, y) {
 // spam-clicking shouldn't highlight text (dragging to select still works, and so does the install command)
 addEventListener("mousedown", function (e) { if (e.detail > 1 && !e.target.closest("code")) e.preventDefault(); });
 
+// Touch Bar page: Clawd's plants, drawn by the app's own code. One row per kind, one column per stage.
+var plantSheet = new Image(), plants = [], KINDS = 9, STAGES = 6, PW = 125, PH = 150;
+plantSheet.src = "{{PLANTS}}";
+function plant(x, y, finger) {
+  var p = plants.filter(function (q) { return near(q, x, y, finger); })[0];
+  if (p && p.done) return;
+  if (!p) {   // a new pot, standing where you clicked
+    var kind = (Math.random() * KINDS) | 0, node = el("plant", x - PW / 2, y - PH * .9);
+    node.style.cssText += ";width:" + PW + "px;height:" + PH + "px;background-image:url(" + plantSheet.src + ");background-size:" + PW * STAGES + "px " + PH * KINDS + "px";
+    p = { x: x, y: y, kind: kind, stage: 0, node: node, born: true };
+    plants.push(p);
+    if (plants.length > 12) plants.shift().node.remove();
+  } else p.stage++;
+  p.node.style.backgroundPosition = -PW * p.stage + "px " + -PH * p.kind + "px";
+  var rest = "translate(" + (p.x - PW / 2) + "px," + (p.y - PH * .9) + "px)";
+  p.node.animate([{ transform: rest + " scale(" + (p.stage ? 1.18 : .4) + ")" }, { transform: rest + " scale(1)" }], { duration: 180, easing: "ease-out" });
+  if (p.stage === STAGES - 1) {   // in bloom: a moment to admire it, then confetti
+    p.done = true;
+    setTimeout(function () {
+      if (!p.node.isConnected) return;
+      p.node.remove(); plants.splice(plants.indexOf(p), 1); pixels(p.x, p.y - PH * .45);
+    }, 900);
+  }
+}
+
 // on release, so that a finger scrolling the page doesn't set anything off
 var down = null;
 addEventListener("pointerdown", function (e) { down = { x: e.clientX, y: e.clientY }; });
@@ -326,9 +356,11 @@ addEventListener("pointerup", function (e) {
   if (e.button || e.target.closest("a, button, code, canvas, header, footer, .install")) return;
   var view = $(".view.on");
   if (!view) return;
-  if (view.id === "dgg") chat(e.clientX, e.clientY, e.pointerType === "touch");
-  else if (view.id === "cod") shoot(e.clientX, e.clientY);
-  else pixels(e.clientX, e.clientY);
+  var x = e.pageX, y = e.pageY, finger = e.pointerType === "touch";
+  if (view.id === "dgg") chat(x, y, finger);
+  else if (view.id === "cod") shoot(x, y);
+  else if (view.id === "touchbar") plant(x, y, finger);
+  else pixels(x, y);
 });
 
 // ---------------------------------------------------------------- age, and names to copy

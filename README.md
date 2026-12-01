@@ -1,4 +1,4 @@
-# murdrd.gg: Things I've made
+# murdrd.gg: Projects
 
 My portfolio site: a main page and a page for each project.
 

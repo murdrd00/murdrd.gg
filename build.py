@@ -71,7 +71,7 @@ def view(p, i):
     elif look == "tv":
         wide = [s for s, a in shots if a.startswith("Apple TV")]
         tall = [s for s, a in shots if a.startswith("iPhone:")]
-        body = (f'<div class="split"><div class="words">{words(p, "DGG on your TV and phone")}</div>'
+        body = (f'<div class="split"><div class="words">{words(p, p["name"])}</div>'
                 f'<div class="devices"><div class="tv">{wide[0]}</div>'
                 f'<div class="phone a">{tall[0]}</div><div class="phone b">{tall[1]}</div></div></div>')
     elif look == "touchbar":
@@ -213,6 +213,7 @@ def build():
         "ABOUT": about(),
         "FAVICON": favicon(),
         "EMOTES": json.dumps(emotes()),
+        "PLANTS": uri(ROOT / "assets" / "plants.webp"),   # made by tools/plant.sh
         # made by tools/clawd.sh from the app's own drawing code
         "FRAMES": uri(ROOT / "assets" / "clawd-frames.webp"),
         "WORDS": uri(ROOT / "assets" / "clawd-text.webp"),
