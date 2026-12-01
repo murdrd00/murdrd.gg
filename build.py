@@ -65,10 +65,24 @@ def links(p):
     return "".join(f'<a class="button" href="{esc(u)}">{esc(l)}</a>' for l, u in p["links"])
 
 
+ICON = {
+    "tv": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+          '<rect x="2.5" y="4" width="19" height="12.5" rx="2.2"/><path d="M8.5 20.5h7M12 16.5v4"/></svg>',
+    "phone": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+             '<rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><path d="M10.5 5.6h3"/></svg>',
+}
+
+
+def point(x):
+    if isinstance(x, tuple):
+        return f'<li class="dev">{ICON[x[0]]}{esc(x[1])}</li>'
+    return f"<li>{esc(x)}</li>"
+
+
 def words(p, title):
     status = f'<p class="status">{esc(p["status"])}</p>' if p["status"] else ""
     return (f'<h1>{title}</h1><p class="blurb">{esc(p["blurb"])}</p>'
-            f'<ul>{"".join(f"<li>{esc(x)}</li>" for x in p["points"])}</ul>'
+            f'<ul>{"".join(point(x) for x in p["points"])}</ul>'
             + (f'<p class="links">{links(p)}</p>' if p["links"] else "") + status)
 
 

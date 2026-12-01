@@ -115,6 +115,9 @@ h2 { font-size: 1.8rem; letter-spacing: -.02em; }
 .blurb { margin-top: 18px; font-size: 1.15rem; }
 ul { list-style: none; margin-top: 18px; color: var(--soft); }
 li { position: relative; padding-left: 20px; margin-top: 5px; }
+li.dev::before { display: none; }
+li.dev { padding-left: 38px; }
+li.dev svg { position: absolute; left: 0; top: .12em; width: 1.5em; height: 1.5em; color: var(--ink); opacity: .85; }
 li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
 .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .button { padding: 8px 18px; border-radius: 99px; background: var(--accent); color: var(--bg); font-weight: 650; font-size: .95rem; }

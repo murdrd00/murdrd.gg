@@ -63,13 +63,12 @@ PROJECTS = [
         "name": "Native DGG apps",
         "short": "DGG Apps",
         "kind": "Built from scratch for Apple TV and iPhone",
-        "blurb": "Destiny.gg as a real app: the Big Screen embeds, the streams and live chat, "
-                 "on the TV or in your pocket.",
-        "status": "Still in development. An unofficial fan project, not affiliated with destiny.gg.",
+        "blurb": "Destiny.gg as a native app: every live embed*, smooth playback, chat with emotes.",
+        "status": "*Live streams only. Rumble, Vimeo and VODs don't play, and on Apple TV a YouTube embed opens in "
+                  "the YouTube app. Still in development. An unofficial fan project, not affiliated with destiny.gg.",
         "points": [
-            "Chat with emotes, flairs, combos and polls",
-            "Dims chat from embeds you aren't watching, so the conversation you're in is easy to follow",
-            "Follows hosts and Destiny going live by itself",
+            ("tv", "Kick, Twitch and AngelThump"),
+            ("phone", "Kick, Twitch, AngelThump and YouTube"),
         ],
         "links": [
             ("tvOS", "https://github.com/murdrd00/dgg-tv"),
