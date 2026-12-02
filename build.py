@@ -121,7 +121,7 @@ def tile(p):
     """A project's door on the main page."""
     look = p["look"]
     if p.get("soon"):
-        art = '<span class="soon-mark">?</span>'
+        art = f'<span class="soon-mark" style="--skull:url({uri(ROOT / "assets" / "bods-skull.png", "png")})"></span>'
     elif look == "tv":   # both apps, drawn by sim.js and sharing one chat
         art = ('<span class="suite" inert aria-hidden="true"><span data-tv></span>'
                '<span class="suite-phone" data-phone="mini"></span></span>')
