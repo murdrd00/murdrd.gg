@@ -158,6 +158,9 @@ body { position: relative; }
 #fx > * { position: absolute; left: 0; top: 0; }
 .plant { background-repeat: no-repeat; image-rendering: pixelated; transition: opacity .4s; }
 .emote { display: block; background-repeat: no-repeat; image-rendering: auto; }
+.sprite { animation: sprite var(--ms, 1s) steps(var(--n, 2)) infinite; }
+@keyframes sprite { to { background-position-x: var(--end); } }
+@media (prefers-reduced-motion: reduce) { .sprite { animation: none; } }
 /* the combo line, as destiny.gg styles it (from its chat stylesheet) */
 .combo { white-space: nowrap; transition: opacity .4s; font: 16px/2em Roboto, Helvetica, "Trebuchet MS", Verdana, sans-serif; }
 .combo .chat-combo { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); }
@@ -275,8 +278,10 @@ function emote(name) {   // at its own size, as chat shows it: any bigger and it
   var e = EMOTES[name], size = e[2], s = 1, node = document.createElement("span");
   node.className = "emote"; node.setAttribute("data-name", name);
   node.style.cssText = "width:" + e[1] * s + "px;height:" + size + "px;background-image:url(" + e[0] + ");background-size:" + e[1] * e[3] * s + "px " + size + "px";
-  if (e[3] > 1 && !still) node.animate([{ backgroundPositionX: "0px" }, { backgroundPositionX: -e[1] * e[3] * s + "px" }],
-    { duration: e[3] * 55, iterations: Infinity, easing: "steps(" + e[3] + ")" });
+  if (e[3] > 1) {   // a strip of frames, stepped through
+    node.classList.add("sprite");
+    node.style.setProperty("--end", -e[1] * e[3] * s + "px"); node.style.setProperty("--n", e[3]); node.style.setProperty("--ms", e[3] * 55 + "ms");
+  }
   return node;
 }
 // Emotes and plants stay while you keep clicking them. Left alone, each lasts LINGER and then fades.

@@ -2,18 +2,20 @@
 // Copies of the iPhone and Apple TV apps with one made-up chat between them. Nothing here talks to destiny.gg.
 // (Only the emote pictures you haven't seen yet are fetched, from destiny.gg, when the drawer shows them.)
 // A line is [name, colour, text, subscriber, embed it was said in (0 Destiny, 1 anythingelse, 2 dggJams)].
-var SAMPLE = [["bluecheese", "blue", "watching this on my phone DankWave"], ["lurker", "blue", "wait this is native?? OOOO", 1],
-  ["sidequest", "grey", "that picture is so crisp"], ["porchlight", "teal", "hopping between embeds is so quick"],
-  ["halfdome", "leaf", "way less delay than the website", 1], ["sofaking", "blue", ">still using the website", 0, 1],
-  ["chatter42", "grey", "who else is on the TV app DinkDonk"], ["couchpotato", "pink", "just signed in DankWave"],
-  ["livingroom", "grey", "chat fits so well FISHIES", 1], ["remotecontrol", "rainbow", "emotes even animate OOOO"],
-  ["nightowl", "blue", "posting this from the app AngelThump"], ["sidequest", "grey", "best seat in the house MotherFuckinGame"],
-  ["bluecheese", "blue", "audio only in the car DankWave"], ["porchlight", "teal", "CINEMA movie night"],
-  ["lurker", "blue", "OMEGALUL no shot", 1], ["cautiousbean", "grey", "Aristortle PepoTurtle"], ["halfdome", "leaf", "who put this on"]];
+var SAMPLE = [["bluecheese", "blue", "ALARMA NEW APP"], ["lurker", "blue", "DinkDonk new app is live"],
+  ["porchlight", "teal", "wcat monetizing the app"], ["sidequest", "grey", "omgBruh no android support"],
+  ["halfdome", "leaf", "BINGQILIN the dev is always right"], ["sofaking", "blue", ">still using the website", 0, 1],
+  ["chatter42", "grey", "WWWWaiting any second now"], ["couchpotato", "pink", "JARVIS make me a native DGG app for iOS and tvOS"],
+  ["livingroom", "grey", "temmieDank i dont get it"], ["remotecontrol", "rainbow", "chat is better on the big screen hesRight"],
+  ["nightowl", "blue", "is this coming to android?"], ["sidequest", "grey", "nightowl ShrimpleAs"],
+  ["bluecheese", "blue", "seen this before Skip"], ["porchlight", "teal", "CINEMA movie night"],
+  ["cautiousbean", "grey", "Aristortle PepoTurtle"], ["lurker", "blue", "OMEGALUL no shot"],
+  ["driftwood", "grey", "Aristortle PepoTurtle"], ["halfdome", "leaf", "who put this on"],
+  ["couchpotato", "pink", "Aristortle PepoTurtle"], ["livingroom", "grey", "this chat moves fast"]];
 var EMBEDS = [["Destiny", 69420, "memein' and streamin'"], ["anythingelse", 636, "News & Politics - Something Else?"], ["dggJams", 3, "DGG Radio"]];
 var CONNECTED = EMBEDS.reduce(function (n, e) { return n + e[1]; }, 0).toLocaleString("en-US");   // everyone on every embed
 function viewers(i) { return EMBEDS[i][1].toLocaleString("en-US"); }
-var COMBOS = ["AngelThump", "OOOO", "FISHIES", "DankWave"];
+var COMBOS = ["FISHIES", "OOOO", "AngelThump", "DankWave"];
 var STILLS = ["{{STILL0}}", "{{STILL1}}", "{{STILL2}}"];
 var CARD = {{CARD}};
 var QR = {{QR}};
@@ -21,7 +23,7 @@ var ALL = {{EMOTE_LIST}}, BY_NAME = {};   // every emote on the site: name, file
 ALL.forEach(function (e) { BY_NAME[e[0]] = e; });
 var CDN = "https://cdn.destiny.gg/4.68.0/emotes/";
 var sims = [], tvs = [], log = [], light = false;
-var PIN = ["Bot", "teal", "Be nice to each other DankWave", 2];
+var PIN = ["Moderator", "leaf", "Be nice to each other DankWave"];
 
 // a poll that starts a few seconds after the page opens, runs, ends and never comes back; both apps show the same one
 var G = { poll: null };
@@ -37,9 +39,13 @@ function vote(i) {
 // an emote by name: the ones built into the page, or the rest from destiny.gg when first shown
 function face(name) {
   if (Object.prototype.hasOwnProperty.call(EMOTES, name)) return emote(name);
-  var e = BY_NAME[name], n = document.createElement("span");
+  var e = BY_NAME[name], n = document.createElement("span");   // [name, file, width, height, frames, strip width, ms per run]
   n.className = "emote"; n.setAttribute("data-name", name);
-  n.style.cssText = "width:" + e[2] + "px;height:" + e[3] + "px;background-image:url(" + CDN + e[1] + ")";
+  n.style.cssText = "width:" + e[2] + "px;height:" + e[3] + "px;background-repeat:no-repeat;background-image:url(" + CDN + e[1] + ")";   // strips stay at their real size: many hold extra frames past the ones stepped through
+  if (e[4] > 1) {
+    n.classList.add("sprite");
+    n.style.setProperty("--end", -e[5] + "px"); n.style.setProperty("--n", e[4]); n.style.setProperty("--ms", e[6] + "ms");
+  }
   return n;
 }
 function known(name) { return Object.prototype.hasOwnProperty.call(EMOTES, name) || Object.prototype.hasOwnProperty.call(BY_NAME, name); }
@@ -57,7 +63,8 @@ function icon(name) {
     mail: line + '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.500 8 6 8-6"/></svg>',
     doc: line + '<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8.500 13h7M8.500 17h7"/></svg>',
     gear: solid + '<path fill-rule="evenodd" d="m10 2h4l.5 2.600 1.600.7 2.200-1.5 2.800 2.800-1.5 2.200.7 1.6 2.700.5v4l-2.600.5-.7 1.600 1.5 2.200-2.800 2.800-2.200-1.5-1.600.7-.5 2.700h-4l-.5-2.600-1.6-.7-2.2 1.500-2.800-2.800 1.500-2.200-.7-1.600L1.500 14v-4l2.600-.5.7-1.6-1.5-2.2 2.8-2.8 2.2 1.500 1.6-.7ZM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7Z"/></svg>',
-    smile: solid + '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM8.500 8a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3Zm7 0a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3ZM7 14h10c-.8 2.400-2.700 3.700-5 3.700S7.800 16.400 7 14Z"/></svg>',
+    // eyes and mouth cut out of the face with evenodd (a mask by id broke wherever the first copy was hidden)
+    smile: solid + '<path fill-rule="evenodd" d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21ZM8.6 8a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm6.8 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM7.2 13.6Q12 19.9 16.8 13.6L15.3 12.9Q12 17.4 8.7 12.9Z"/></svg>',
     keys: solid + '<path fill-rule="evenodd" d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm1 3v2h2V8Zm4 0v2h2V8Zm4 0v2h2V8Zm4 0v2h2V8ZM7 14v2h10v-2Z"/></svg>',
     send: solid + '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4.500 5 5-1.500 1.500-2.400-2.400V18h-2.200v-7.400L8.500 13 7 11.500Z"/></svg>',
     x: line + '<path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -113,7 +120,6 @@ function lineFor(m) {
     return line;
   }
   line = make("div", "line"); line.setAttribute("data-who", m[0]); line.setAttribute("data-embed", m[4] || 0);
-  if (m[3]) line.appendChild(document.createTextNode(m[3] === 2 ? "🤖 " : "🌊 "));
   var nick = add(line, "span", "nick" + (m[1] === "rainbow" ? " rainbow" : ""), m[0]);
   if (m[1] !== "rainbow") nick.style.color = "var(--" + m[1] + ")";
   line.appendChild(document.createTextNode(": "));
@@ -143,7 +149,7 @@ function drawPoll(box, shut) {
   var total = votesIn(p);
   var q = add(box, "div", "pq"); add(q, "span", "", p.question);
   if (shut) key(q, "shut", "Close the poll", "x", shut);
-  var meta = add(box, "div", "pm"); add(meta, "span", "", "Poll started by Bot");
+  var meta = add(box, "div", "pm"); add(meta, "span", "", "Poll started by Moderator");
   add(meta, "span", "", total.toLocaleString("en-US") + " votes" + (p.ended ? " · Ended" : ""));
   p.options.forEach(function (name, i) {
     var share = total ? Math.round(p.totals[i] * 100 / total) : 0;
@@ -304,7 +310,7 @@ function Phone(host, mini) {
   this.input = add(composer, "input"); this.input.placeholder = "Message"; this.input.maxLength = 120; this.input.autocomplete = "off";
   this.input.setAttribute("aria-label", "Message (stays on your screen)");
   this.face = key(composer, "face", "Emotes", "smile", function () { me.tray(!me.node.classList.contains("traying")); });
-  this.send = add(composer, "button", "send"); this.send.type = "submit"; this.send.setAttribute("aria-label", "Send"); this.send.appendChild(icon("send"));
+  this.send = add(composer, "button", "send"); this.send.type = "button"; this.send.setAttribute("aria-label", "Send"); this.send.appendChild(icon("send"));
   this.input.addEventListener("input", function () { me.typing(); });
   this.input.addEventListener("focus", function () { me.tray(false); });
   function sendNow() {
@@ -324,12 +330,12 @@ function Phone(host, mini) {
     holding = setTimeout(function () { sentByHold = true; letGo(); sendNow(); }, 1000);
   });
   ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) { me.send.addEventListener(n, letGo); });
-  composer.addEventListener("submit", function (e) {
-    e.preventDefault();
+  this.send.addEventListener("click", function () {   // only the arrow sends, and with Hold to send on a tap does nothing
     if (sentByHold) { sentByHold = false; return; }
-    if (me.options_.hold) return;   // a tap does nothing
-    sendNow();
+    if (!me.options_.hold) sendNow();
   });
+  composer.addEventListener("submit", function (e) { e.preventDefault(); });   // Return never sends
+  this.input.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
   this.drawer = add(column, "div", "tray");   // filled the first time it opens
 
   // sheets that slide up over the app
@@ -424,6 +430,8 @@ Phone.prototype.insert = function (name, replaceWord) {
   var value = this.input.value;
   if (replaceWord) value = value.replace(/\S*$/, "");
   this.input.value = (value.replace(/\s+$/, "") + " " + name + " ").replace(/^\s+/, "");
+  var end = this.input.value.length;   // the cursor goes after it, and the box scrolls so the newest one shows
+  this.input.setSelectionRange(end, end); this.input.scrollLeft = this.input.scrollWidth;
   this.typing();
 };
 Phone.prototype.typing = function () {   // suggestions as you type, and the send button once there's something to send
@@ -437,11 +445,34 @@ Phone.prototype.typing = function () {   // suggestions as you type, and the sen
       b.appendChild(face(name)); b.appendChild(document.createTextNode(name));
     });
 };
+function pins() { try { return JSON.parse(localStorage.getItem("pinnedEmotes") || "[]"); } catch (e) { return []; } }
+Phone.prototype.fillTray = function () {   // every emote on the site: held ones first, the rest A to Z
+  var me = this, held = pins().filter(function (n) { return BY_NAME[n]; }), set = {};
+  held.forEach(function (n) { set[n] = 1; });
+  this.drawer.textContent = "";
+  held.concat(ALL.map(function (e) { return e[0]; }).filter(function (n) { return !set[n]; })).forEach(function (name) {
+    var b = key(me.drawer, "cell", name, null, null), e = BY_NAME[name], held_ = false, timer = null;
+    var look = face(name); look.style.zoom = Math.min(34 / e[3], 50 / e[2]);
+    b.appendChild(look);
+    if (set[name]) add(b, "span", "pinmark").appendChild(icon("pin"));
+    b.addEventListener("pointerdown", function () {   // hold to pin it to the top, or unpin it
+      held_ = false; clearTimeout(timer);
+      timer = setTimeout(function () {
+        held_ = true;
+        var list = pins(), i = list.indexOf(name);
+        if (i >= 0) list.splice(i, 1); else list.unshift(name);
+        try { localStorage.setItem("pinnedEmotes", JSON.stringify(list)); } catch (x) {}
+        var at = me.drawer.scrollTop; me.fillTray(); me.drawer.scrollTop = at;
+      }, 350);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) { b.addEventListener(n, function () { clearTimeout(timer); }); });
+    b.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+    b.addEventListener("click", function (ev) { ev.stopPropagation(); if (held_) { held_ = false; return; } me.insert(name); });
+  });
+};
 Phone.prototype.tray = function (open) {
   var me = this;
-  if (open && !this.drawer.firstChild) ALL.forEach(function (e) {
-    key(me.drawer, "", e[0], null, function () { me.insert(e[0]); }).appendChild(face(e[0]));
-  });
+  if (open && !this.drawer.firstChild) this.fillTray();
   this.node.classList.toggle("traying", open);
   this.face.textContent = ""; this.face.appendChild(icon(open ? "keys" : "smile"));
   setTimeout(function () { me.bottom(true); }, 300);
@@ -605,6 +636,7 @@ function TV(host) {
   this.node = view; this.glass = glass;
 
   var stage = add(view, "div", "tv-stage");
+  add(stage, "div", "tv-mesh");   // what Home's glass sits on when there's no picture behind it
   this.back = add(stage, "img", "tv-backdrop"); this.back.alt = "";
   this.fade = add(stage, "img", "tv-backdrop tv-fade"); this.fade.alt = "";
 
@@ -620,7 +652,8 @@ function TV(host) {
     var text = add(row, "span", "tv-text"), top = add(text, "span", "tv-top");
     add(top, "span", "kick"); add(top, "b", "nm", e[0]); add(top, "em", "", viewers(i));
     add(text, "span", "tv-title nm", e[2]);
-    row.addEventListener("pointermove", function () { if (me.focused !== i) me.focus(i); });
+    row.addEventListener("pointerenter", function () { me.focus(i); });
+    row.addEventListener("pointerleave", function () { row.classList.remove("hot"); });
     return row;
   });
 
@@ -681,9 +714,9 @@ TV.prototype.scrolled = function (quiet) {   // scrolled back, new lines wait so
   this.paused_.textContent = this.paused ? (this.pending.length ? "Paused · " + this.pending.length + " new" : "Paused") : "";
 };
 TV.prototype.dim = function () { darken(this.lines, this.node.classList.contains("playing") ? this.on : null, this.opts.darken); };
-TV.prototype.focus = function (i) {
+TV.prototype.focus = function (i) {   // highlight whichever row the mouse is on; nothing stays lit once it leaves
   this.focused = i;
-  this.rows.forEach(function (r, n) { r.classList.toggle("focused", n === i); });
+  this.rows.forEach(function (r, n) { r.classList.toggle("hot", n === i); });
   if (!this.node.classList.contains("playing") && this.opts.preview) this.show(STILLS[i]);
 };
 TV.prototype.show = function (src) {   // a picture takes over from the one before without a cut
@@ -708,7 +741,7 @@ TV.prototype.moveHi = function (i, first) {   // the highlight stretches towards
 TV.prototype.watch = function (i) {
   var me = this, again = this.node.classList.contains("playing") && this.on === i, from = this.on === null ? this.focused : this.on;
   this.on = i; this.focused = i;
-  this.rows.forEach(function (r, n) { r.classList.toggle("focused", n === i); });
+  this.rows.forEach(function (r) { r.classList.remove("hot"); });
   this.pills.forEach(function (p, n) { p.setAttribute("aria-pressed", n === i); });
   this.moveHi(i, !this.node.classList.contains("playing"));
   if (this.node.classList.contains("playing") === false) this.show(STILLS[from]);   // what was on the list stays up while it loads
@@ -741,7 +774,7 @@ TV.prototype.refresh = function () {   // the list reloads, and shows it
 TV.prototype.layout = function () {   // chat as floating over the video, pinned beside it, or hidden
   var o = this.opts, n = this.node, playing = n.classList.contains("playing");
   var pinned = o.style === "Pinned", left = o.side === "Left", hidden = !o.chat;
-  n.classList.toggle("pinned", pinned); n.classList.toggle("side-left", left); n.classList.toggle("no-chat", hidden); n.classList.toggle("oled", o.oled);
+  n.classList.toggle("pinned", pinned); n.classList.toggle("side-left", left); n.classList.toggle("no-chat", hidden); n.classList.toggle("oled", o.oled); n.classList.toggle("nopreview", !o.preview);
   n.classList.toggle("lat-on", o.latency === "On"); n.classList.toggle("lat-auto", o.latency === "Auto-hide");
   var cw = o.width / 2;
   n.style.setProperty("--cw", cw + "px"); n.style.setProperty("--cf", Math.round(o.size * .6 * 10) / 10 + "px");
@@ -850,7 +883,7 @@ function setLight(on) {
 }
 
 for (var seed = 0; seed < 14; seed++) log.push(SAMPLE[seed % SAMPLE.length]);
-log.push({ combo: "AngelThump", count: 12 });
+log.push({ combo: "FISHIES", count: 12 });
 var upNext = 14;
 $$("[data-phone]").forEach(function (host) { sims.push(new Phone(host, host.getAttribute("data-phone") === "mini")); });
 $$("[data-tv]").forEach(function (host) { tvs.push(new TV(host)); });
