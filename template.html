@@ -62,7 +62,8 @@ h2 { font-size: 1.8rem; letter-spacing: -.02em; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
 .tile { position: relative; overflow: hidden; display: flex; flex-direction: column; height: clamp(360px, 52vh, 520px); border-radius: 24px; padding: 26px 28px;
   transition: transform .2s ease; }
-.tile:hover, .tile:focus-visible { transform: translateY(-6px); }
+.tile:focus-visible { transform: translateY(-6px); }
+@media (hover: hover) and (pointer: fine) { .tile:hover { transform: translateY(-6px); } }
 .tile strong { display: block; font-size: 1.7rem; letter-spacing: -.02em; line-height: 1.15; }
 /* two lines kept for the description, so every card's picture starts and centres at the same height */
 .tile .kind { display: block; margin-top: 4px; min-height: 3.1em; opacity: .82; }
@@ -88,7 +89,7 @@ h2 { font-size: 1.8rem; letter-spacing: -.02em; }
 .game { --from: #2a2c36; --to: #16171d; --stat: #f5f5f7;
   display: flex; flex-direction: column; border-radius: 20px; padding: 22px; transition: transform .2s;
   background: linear-gradient(160deg, var(--from), var(--to)); }
-.game:hover { transform: translateY(-5px); }
+@media (hover: hover) and (pointer: fine) { .game:hover { transform: translateY(-5px); } }
 .game.skyblock { --from: #23401c; --to: #121c10; --stat: #9be55a; }
 .game.osrs { --from: #453728; --to: #1e1812; --stat: #ffde4d; }
 .game.steam { --from: #243b53; --to: #121a24; --stat: #66c0f4; }
