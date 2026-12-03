@@ -113,13 +113,14 @@ PROJECTS = [
         "id": "cod",
         "name": "Black Ops DS PC Recomp",
         "short": "BODS PC Recomp",
-        "kind": "Coming soon",
-        "soon": True,          # shows a teaser only: no details or screenshots
-        "blurb": "Coming soon.",
-        "status": "",
+        "kind": "Native PC port of the Nintendo DS game",
+        "blurb": "A native PC port of the Nintendo DS game.",
+        "status": "Core recompiler and hardware layer complete. Gameplay and release packaging in progress. Bring your own ROM.",
         "points": [],
         "links": [],
         "shots": [],
+        # The one number shown, as a big figure and a bar. It's an estimate: change it here, then run build.py.
+        "progress": {"percent": 75},
         "look": "ds",
         "extra": "",
         "install": "",

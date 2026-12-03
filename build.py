@@ -86,11 +86,19 @@ def words(p, title):
             + (f'<p class="links">{links(p)}</p>' if p["links"] else "") + status)
 
 
+def progress(p):
+    """One big number and a segmented bar, for a project that's still being built."""
+    n = p["progress"]["percent"]
+    segs = "".join(f'<i{" class=on" if (i + 1) * 5 <= n else ""} style="--i:{i}"></i>' for i in range(20))
+    return (f'<div class="progress"><div class="head"><span class="pct">{n}<small>%</small></span><span class="lbl">complete</span></div>'
+            f'<div class="meter" role="img" aria-label="{n} percent complete">{segs}</div></div>')
+
+
 def view(p):
     shots = [(image(path, alt), alt) for path, alt in p["shots"]]
     look = p["look"]
-    if p.get("soon"):
-        body = f'<div class="soon"><h1>{esc(p["name"])}</h1><p>Coming soon.</p></div>'
+    if p.get("progress"):
+        body = f'<div class="split"><div class="words">{words(p, esc(p["name"]))}</div>{progress(p)}</div>'
     elif look == "tv":
         heading, details = words(p, p["name"]).split("<ul>", 1)
         body = ('<div class="devices-row"><div data-tv></div>'
@@ -120,8 +128,9 @@ def view(p):
 def tile(p):
     """A project's door on the main page."""
     look = p["look"]
-    if p.get("soon"):
-        art = f'<span class="soon-mark" style="--skull:url({uri(ROOT / "assets" / "bods-skull.png", "png")})"></span>'
+    if p.get("progress"):
+        art = (f'<span class="soon-mark" style="--skull:url({uri(ROOT / "assets" / "bods-skull.png", "png")})"></span>'
+               f'<span class="tile-pct">{p["progress"]["percent"]}% complete</span>')
     elif look == "tv":   # both apps, drawn by sim.js and sharing one chat
         art = ('<span class="suite" inert aria-hidden="true"><span data-tv></span>'
                '<span class="suite-phone" data-phone="mini"></span></span>')
