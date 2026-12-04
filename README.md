@@ -4,17 +4,17 @@ My portfolio site: a main page and a page for each project.
 
 ![The main page](docs/home.png)
 
-Click around: the DGG page does emote combos, Clawd runs on the Touch Bar.
+Click around: the app page does emote combos, Clawd runs on the Touch Bar.
 
 ## Credits
 
-The DGG pages are about unofficial fan apps, not affiliated with destiny.gg. Emotes are from destiny.gg, and screenshots of the apps are staged with sample chat and viewer counts.
+The app pages are about unofficial fan apps, not affiliated with destiny.gg. Emotes are from destiny.gg, and screenshots of the apps are staged with sample chat and viewer counts.
 
 Clawd's frames are drawn by [Touchbar Claude](https://github.com/murdrd00/touchbar-claude), which is based on [nokzon/touchbar-claude](https://github.com/nokzon/touchbar-claude).
 
 ## The app demos
 
-`sim.js` and `sim.css` are tap-around copies of the DGG Apple TV and iPhone apps, sharing one made-up chat. They don't talk to destiny.gg; emotes in the drawer beyond the built-in few load from its CDN.
+`sim.js` and `sim.css` are tap-around copies of the app Apple TV and iPhone apps, sharing one made-up chat. They don't talk to destiny.gg; emotes in the drawer beyond the built-in few load from its CDN.
 
 ## Live stats
 

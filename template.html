@@ -123,6 +123,11 @@ li.dev svg { position: absolute; left: 0; top: .12em; width: 1.5em; height: 1.5e
 li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
 .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .button { padding: 8px 18px; border-radius: 99px; background: var(--accent); color: var(--bg); font-weight: 650; font-size: .95rem; }
+.friend { position: relative; display: flex; align-items: center; gap: 10px; margin-top: 18px; }
+.friend .chat-combo { position: absolute; left: 0; top: 100%; padding: 0; white-space: nowrap; font: 16px/2em Roboto, Helvetica, "Trebuchet MS", Verdana, sans-serif; opacity: 0; pointer-events: none; transition: opacity .4s; }
+.friend .chat-combo.left { left: auto; right: 100%; top: 50%; transform: translateY(-50%); padding-right: .6em; }
+.friend a { font-weight: 700; color: var(--accent); }
+.friend .glorp { flex: none; width: 28px; height: 28px; border: 0; padding: 0; background: url(https://cdn.destiny.gg/4.68.0/emotes/691a4c80becd1.png) 0 0 / 308px 28px no-repeat; }
 .status { margin-top: 16px; font-size: .85rem; color: var(--soft); }
 
 .view { touch-action: manipulation; }   /* quick taps don't zoom the page */
@@ -291,7 +296,7 @@ Object.keys(EMOTES).forEach(function (n) { new Image().src = EMOTES[n][0]; });
 function emote(name) {   // at its own size, as chat shows it: any bigger and it goes soft
   var e = EMOTES[name], size = e[2], s = 1, node = document.createElement("span");
   node.className = "emote"; node.setAttribute("data-name", name);
-  node.style.cssText = "width:" + e[1] * s + "px;height:" + size + "px;background-image:url(" + e[0] + ");background-size:" + e[1] * e[3] * s + "px " + size + "px";
+  node.style.cssText = "width:" + e[1] * s + "px;height:" + size + "px;background-image:url(" + e[0] + ");background-size:" + (e[4] || e[1] * e[3] * s) + "px " + size + "px;background-repeat:no-repeat";
   if (e[3] > 1) {   // a strip of frames, stepped through
     node.classList.add("sprite");
     node.style.setProperty("--end", -e[1] * e[3] * s + "px"); node.style.setProperty("--n", e[3]); node.style.setProperty("--ms", e[3] * 55 + "ms");
@@ -350,6 +355,26 @@ function chat(x, y, finger) {
   }
   keep(t);
 }
+
+// The glorp beside the pairing line: clicking him builds a combo that fades like any other, but he stays.
+$$(".friend .glorp").forEach(function (g) {
+  var text = $(".chat-combo", g.parentNode), n = 1, settle, fading, reset;
+  g.addEventListener("click", function () {
+    n++;
+    [settle, fading, reset].forEach(clearTimeout);
+    text.className = "chat-combo x" + (n >= 50 ? 50 : n >= 30 ? 30 : n >= 20 ? 20 : n >= 10 ? 10 : n >= 5 ? 5 : 2);
+    text.innerHTML = '<i class="count">' + n + '</i> <i class="x">X</i> <i class="hit">Hits</i> <i class="done">C-C-C-COMBO</i>';
+    text.style.opacity = 1;
+    // to his left, as on the page, when the margin has room for it; otherwise just under him. Never over the words.
+    text.classList.toggle("left", g.getBoundingClientRect().left >= text.offsetWidth + 12);
+    if (!still) g.animate([{ transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 140 });
+    settle = setTimeout(function () { text.classList.add("combo-complete"); }, 1200);
+    fading = setTimeout(function () {
+      text.style.opacity = 0;
+      reset = setTimeout(function () { n = 1; text.textContent = ""; }, FADE);
+    }, LINGER);
+  });
+});
 
 // Black Ops: a hit marker and some points.
 // Four white hit markers in one spot, and the fifth is red and scores: the kill. Click somewhere else and it starts over.

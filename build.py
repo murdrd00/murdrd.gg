@@ -58,6 +58,8 @@ def emotes():
         w, h = struct.unpack("<HH", head[6:10]) if gif else struct.unpack(">II", head[16:24])
         frames = w // h if path.stem == "OOOO" else 1   # a strip of square frames
         out[path.stem] = [uri(path, "gif" if gif else "png"), w // frames, h, frames]
+    # glorp isn't stored here: [address, width, height, frames shown (the first), width of its whole strip]
+    out["glorp"] = ["https://cdn.destiny.gg/4.68.0/emotes/691a4c80becd1.png", 28, 28, 1, 308]
     return out
 
 
@@ -79,9 +81,17 @@ def point(x):
     return f"<li>{esc(x)}</li>"
 
 
+def friend(p):
+    if not p.get("friend"):
+        return ""
+    before, name, after, url = p["friend"]
+    return (f'<p class="friend"><button type="button" class="glorp" aria-label="glorp"></button><span class="chat-combo"></span><span>{esc(before)} '
+            f'<a href="{esc(url)}">{esc(name)}</a> {esc(after)}</span></p>')
+
+
 def words(p, title):
     status = f'<p class="status">{esc(p["status"])}</p>' if p["status"] else ""
-    return (f'<h1>{title}</h1><p class="blurb">{esc(p["blurb"])}</p>'
+    return (f'<h1>{title}</h1><p class="blurb">{esc(p["blurb"])}</p>{friend(p)}'
             f'<ul>{"".join(point(x) for x in p["points"])}</ul>'
             + (f'<p class="links">{links(p)}</p>' if p["links"] else "") + status)
 
@@ -115,7 +125,7 @@ def view(p):
                        '<button type="button" class="copy">Copy</button></div>')
         body = (f'<div class="bar"><canvas class="clawd" width="1200" height="120" aria-label="Clawd on the Touch Bar"></canvas></div>'
                 f'<div class="chips" role="group" aria-label="Choose what Clawd does">{chips}</div>'
-                f'<div class="split"><div class="words">{words(p, "Claude, on the Touch Bar")}</div>'
+                f'<div class="split"><div class="words">{words(p, esc(p["name"]))}</div>'
                 f'<div class="extra">{"".join(s for s, _ in shots)}{install}</div></div>')
     else:
         heading = "Black Ops DS, recompiled" if look == "ds" else esc(p["name"])

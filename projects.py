@@ -60,10 +60,12 @@ GITHUB = "https://github.com/murdrd00"
 PROJECTS = [
     {
         "id": "dgg",
-        "name": "Native DGG apps",
-        "short": "DGG Apps",
-        "kind": "Built from scratch for Apple TV and iPhone",
-        "blurb": "Destiny.gg as a native app: every live embed*, chat with emotes.",
+        # a pointer to the app this one pairs with, shown under the buttons with its emote
+        "friend": ("Also check out", "glorp", "by StrawWaffle", "https://strawwaffle.dev/glorp/"),
+        "name": "*****",
+        "short": "*****",
+        "kind": "Native Destiny.gg app for Apple TV and iPhone",
+        "blurb": "Native Destiny.gg app for Apple TV and iPhone: every live embed*, chat with emotes.",
         "status": "*Live streams only. Rumble, Vimeo and VODs don't play, and on Apple TV a YouTube embed opens in "
                   "the YouTube app. Still in development. An unofficial fan project, not affiliated with destiny.gg.",
         "points": [
@@ -88,8 +90,8 @@ PROJECTS = [
     },
     {
         "id": "touchbar",
-        "name": "Touchbar Claude",
-        "short": "Touchbar Claude",
+        "name": "touchbar claude",
+        "short": "touchbar claude",
         "kind": "A MacBook Touch Bar companion",
         "blurb": "A little Claude on the MacBook Touch Bar who acts out what Claude Code is doing, "
                  "and turns its questions into buttons you can tap.",
@@ -111,8 +113,8 @@ PROJECTS = [
     },
     {
         "id": "cod",
-        "name": "Black Ops DS PC Recomp",
-        "short": "BODS PC Recomp",
+        "name": "black ops ds pc recomp",
+        "short": "bods pc recomp",
         "kind": "Native PC port of the Nintendo DS game",
         "blurb": "A native PC port of the Nintendo DS game.",
         "status": "Core recompiler and hardware layer complete. Gameplay and release packaging in progress. Bring your own ROM.",

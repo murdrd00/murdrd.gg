@@ -5,7 +5,7 @@
 var SAMPLE = [["bluecheese", "blue", "ALARMA NEW APP"], ["lurker", "blue", "DinkDonk new app is live"],
   ["porchlight", "teal", "wcat monetizing the app"], ["sidequest", "grey", "omgBruh no android support"],
   ["halfdome", "leaf", "BINGQILIN the dev is always right"], ["sofaking", "blue", ">still using the website", 0, 1],
-  ["chatter42", "grey", "WWWWaiting any second now"], ["couchpotato", "pink", "JARVIS make me a native DGG app for iOS and tvOS"],
+  ["chatter42", "grey", "WWWWaiting any second now"], ["couchpotato", "pink", "JARVIS make me a native ***** app for iOS and tvOS"],
   ["livingroom", "grey", "temmieDank i dont get it"], ["remotecontrol", "rainbow", "chat is better on the big screen hesRight"],
   ["nightowl", "blue", "is this coming to android?"], ["sidequest", "grey", "nightowl ShrimpleAs"],
   ["bluecheese", "blue", "seen this before Skip"], ["porchlight", "teal", "CINEMA movie night"],
@@ -614,7 +614,7 @@ var TV_TEXT = {
   "Minimize latency": "Kick only. Off runs about 15 seconds behind.",
   "Crop black bars": "With chat pinned, zooms in when a stream has black bars built in, like a 4:3 show sent as widescreen.",
   "Follow hosts": "Switches when the mods host something or Destiny goes live. Ask offers it first.",
-  "About DGGTV": "Unofficial fan app by murdrd. Version {{VERSION}}. Scan for the source.\n\nAV1 playback uses dav1d, © 2018-2019 VideoLAN and dav1d authors, BSD 2-Clause licence."
+  "About *****": "Unofficial fan app by murdrd. Version {{VERSION}}. Scan for the source.\n\nAV1 playback uses dav1d, © 2018-2019 VideoLAN and dav1d authors, BSD 2-Clause licence."
 };
 var TV_ROWS = [
   ["Account", [["go", "Profile"]]],
@@ -623,7 +623,7 @@ var TV_ROWS = [
     ["slide", "Width", "width", 380, 760, 20], ["slide", "Font size", "size", 15, 34, 1]]],
   ["Embeds", [["switch", "Preview on Home", "preview"], ["slide", "Bar auto-hide", "delay", 2, 15, 1], ["pick", "Latency counter", "latency", ["On", "Auto-hide", "Off"]],
     ["switch", "Minimize latency", "minimize"], ["switch", "Crop black bars", "crop"], ["pick", "Follow hosts", "hosts", ["Automatic", "Ask", "Off"]]]],
-  ["About", [["plain", "About DGGTV", "{{VERSION}}"]]]
+  ["About", [["plain", "About *****", "{{VERSION}}"]]]
 ];
 
 function TV(host) {
@@ -804,7 +804,7 @@ TV.prototype.settings = function (page) {
   var extra = add(info, "div", "tv-set-extra");
   function tell(name) {
     title.textContent = name || ""; detail.textContent = TV_TEXT[name] || ""; extra.textContent = "";
-    if (name === "About DGGTV") { extra.appendChild(qrCode("source")); add(extra, "small", "", "github.com/murdrd00/dgg-tv"); }
+    if (name === "About *****") { extra.appendChild(qrCode("source")); add(extra, "small", "", "github.com/murdrd00/dgg-tv"); }
   }
   if (page === "profile") {
     info.remove();
