@@ -14,7 +14,7 @@ Clawd's frames are drawn by [Touchbar Claude](https://github.com/murdrd00/touchb
 
 ## The app demos
 
-`sim.js` and `sim.css` are tap-around copies of the app Apple TV and iPhone apps, sharing one made-up chat. They don't talk to destiny.gg; emotes in the drawer beyond the built-in few load from its CDN.
+`sim.js` and `sim.css` are tap-around copies of the Apple TV, iPhone and Mac apps, sharing one made-up chat. They don't talk to destiny.gg; emotes in the drawer beyond the built-in few load from its CDN.
 
 ## Live stats
 

@@ -3,20 +3,23 @@
 // (Only the emote pictures you haven't seen yet are fetched, from destiny.gg, when the drawer shows them.)
 // A line is [name, colour, text, subscriber, embed it was said in (0 Destiny, 1 anythingelse, 2 dggJams)].
 var SAMPLE = [["bluecheese", "blue", "ALARMA NEW APP"], ["lurker", "blue", "DinkDonk new app is live"],
-  ["porchlight", "teal", "wcat monetizing the app"], ["sidequest", "grey", "omgBruh no android support"],
+  ["porchlight", "teal", "wcat expanding into the Apple ecosystem"], ["sidequest", "grey", "omgBruh no android support"],
   ["halfdome", "leaf", "BINGQILIN the dev is always right"], ["sofaking", "blue", ">still using the website", 0, 1],
   ["chatter42", "grey", "WWWWaiting any second now"], ["couchpotato", "pink", "JARVIS make me a native ***** app for iOS and tvOS"],
   ["livingroom", "grey", "temmieDank i dont get it"], ["remotecontrol", "rainbow", "chat is better on the big screen hesRight"],
   ["nightowl", "blue", "is this coming to android?"], ["sidequest", "grey", "nightowl ShrimpleAs"],
-  ["bluecheese", "blue", "seen this before Skip"], ["porchlight", "teal", "CINEMA movie night"],
+  ["bluecheese", "blue", "seen this before Skip"], ["porchlight", "teal", "CINEMA movie night on koloss", 0, 3],
   ["cautiousbean", "grey", "Aristortle PepoTurtle"], ["lurker", "blue", "OMEGALUL no shot"],
   ["driftwood", "grey", "Aristortle PepoTurtle"], ["halfdome", "leaf", "who put this on"],
-  ["couchpotato", "pink", "Aristortle PepoTurtle"], ["livingroom", "grey", "this chat moves fast"]];
-var EMBEDS = [["Destiny", 69420, "memein' and streamin'"], ["anythingelse", 636, "News & Politics - Something Else?"], ["dggJams", 3, "DGG Radio"]];
+  ["couchpotato", "pink", "Aristortle PepoTurtle"], ["livingroom", "grey", "this chat moves fast"], ["sidequest", "grey", "saturday morning cartoons on Nuddell", 0, 4]];
+// [name, viewers, title, platform, the picture's own shape when it isn't 16:9 (inside a 16:9 frame, with black bars)]
+var EMBEDS = [["Destiny", 69420, "memein' and streamin'", "kick"], ["anythingelse", 636, "News & Politics - Something Else?", "kick"],
+  ["dggJams", 3, "DGG Radio", "kick"], ["koloss", 412, "Movie night", "angelthump", "21:9"], ["Nuddell", 1208, "Saturday morning cartoons", "linkers", "4:3"]];
 var CONNECTED = EMBEDS.reduce(function (n, e) { return n + e[1]; }, 0).toLocaleString("en-US");   // everyone on every embed
 function viewers(i) { return EMBEDS[i][1].toLocaleString("en-US"); }
 var COMBOS = ["FISHIES", "OOOO", "AngelThump", "DankWave"];
-var STILLS = ["{{STILL0}}", "{{STILL1}}", "{{STILL2}}"];
+var STILLS = ["{{STILL0}}", "{{STILL1}}", "{{STILL2}}", "{{STILL3}}", "{{STILL4}}"];
+function plat(parent, i) { return add(parent, "span", "plat " + EMBEDS[i][3]); }   // the platform's own mark
 var CARD = {{CARD}};
 var QR = {{QR}};
 var ALL = {{EMOTE_LIST}}, BY_NAME = {};   // every emote on the site: name, file, width, height
@@ -27,6 +30,28 @@ var PIN = ["Moderator", "leaf", "Be nice to each other DankWave"];
 
 // a poll that starts a few seconds after the page opens, runs, ends and never comes back; both apps show the same one
 var G = { poll: null };
+
+// whispers: a few made-up conversations, the same on the phone and the Mac. [mine, text, seconds ago]
+var WHISPERS = [
+  { nick: "nightowl", unread: 1, msgs: [[0, "did you get the TV app working", 5400], [1, "yeah its on my apple tv now", 5100], [0, "OOOO chat on the big screen", 90]] },
+  { nick: "porchlight", unread: 0, msgs: [[0, "whats the app called", 86400], [1, "no name yet", 86000], [0, "WWWWaiting", 85900]] },
+  { nick: "koloss", unread: 1, msgs: [[0, "movie night on my angelthump at 9 CINEMA", 3000], [1, "ill be there, the TV crops the black bars now", 2900], [0, "OOOO", 2800]] },
+  { nick: "halfdome", unread: 0, msgs: [[1, "the poll on the tv was so clean", 190000], [0, "hesRight", 189000]] }
+];
+WHISPERS.forEach(function (c) { c.msgs.forEach(function (m) { m[2] = Date.now() - m[2] * 1000; }); });
+function ago(t) {
+  var s = (Date.now() - t) / 1000;
+  return s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m" : s < 86400 ? Math.floor(s / 3600) + "h" : s < 172800 ? "Yesterday" : Math.floor(s / 86400) + "d";
+}
+function unread() { return WHISPERS.reduce(function (n, c) { return n + c.unread; }, 0); }
+
+// Glorp's themes, from StrawWaffle's app, as the iPhone and Mac apps offer them. Picked on one, they change on all.
+var LOOKS = [["Destiny", "Default"], ["Glorp", "Glorp dark", 0, "#0a0f08", "#1b2716", "#b7fa44", "#eef6e4", "#9eb38c", "#8bd450", "#1f2b0f"],
+  ["GlorpLight", "Glorp light", 1, "#fbfef5", "#d3e5bb", "#3f7d12", "#1c2a12", "#5d7249", "#4e8f1a", "#eaf7d0"],
+  ["DestinyClassic", "destiny.gg classic", 0, "#111111", "#2b2b2b", "#12a0cb", "#dbdbdb", "#8c8c8c", "#6ca528", "#1c2733"],
+  ["AerithLight", "Aerith light", 1, "#faf8e8", "#dcd6b8", "#308fd6", "#5a4a38", "#918168", "#55a637", "#e4f6f0"],
+  ["AerithDark", "Aerith dark", 0, "#2b3444", "#3b444e", "#7bc3e9", "#f1ecda", "#b6ae98", "#85d28b", "#27463f"]];
+var look = 0;
 function votesIn(p) { return p.totals.reduce(function (a, b) { return a + b; }, 0); }
 function everyone() { return sims.concat(tvs); }
 function vote(i) {
@@ -60,6 +85,7 @@ function icon(name) {
     eye: line + eye + "</svg>",
     eyeOff: line + eye + '<path d="M4 4l16 16"/></svg>',
     star: line + star + "</svg>", starOn: solid + star + "</svg>",
+    mailFill: solid + '<path d="M3.200 6.300 12 12.600l8.800-6.300A2.500 2.500 0 0 0 18.500 5h-13a2.500 2.500 0 0 0-2.300 1.300ZM3 8.300V16.500A2.500 2.500 0 0 0 5.500 19h13a2.500 2.500 0 0 0 2.500-2.500V8.300l-9 6.400Z"/></svg>',
     mail: line + '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.500 8 6 8-6"/></svg>',
     doc: line + '<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8.500 13h7M8.500 17h7"/></svg>',
     gear: solid + '<path fill-rule="evenodd" d="m10 2h4l.5 2.600 1.600.7 2.200-1.5 2.800 2.800-1.5 2.200.7 1.6 2.700.5v4l-2.600.5-.7 1.600 1.5 2.200-2.800 2.800-2.200-1.5-1.600.7-.5 2.700h-4l-.5-2.600-1.6-.7-2.2 1.500-2.800-2.800 1.500-2.200-.7-1.600L1.500 14v-4l2.600-.5.7-1.6-1.5-2.2 2.8-2.8 2.2 1.500 1.6-.7ZM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7Z"/></svg>',
@@ -247,11 +273,12 @@ function idCard(tap) {
 }
 
 // ================================================================ the iPhone app
-function Phone(host, mini) {
+function Phone(host, mini, mac) {
   var me = this;
-  this.mini = mini; this.on = null; this.highlighted = {}; this.ignored = {}; this.history = {}; this.page = "settings";
+  this.mini = mini; this.mac = mac; this.on = null; this.highlighted = {}; this.ignored = {}; this.history = {}; this.page = "settings";
   var sim = add(host, "div", "sim"), screen = add(sim, "div", "screen");
   this.node = sim;
+  if (mac) sim.classList.add("mac");
   add(sim, "div", "island");
   this.time = add(add(screen, "div", "status-bar"), "span");
 
@@ -263,6 +290,16 @@ function Phone(host, mini) {
   key(controls, "round close", "Close the stream", "x", function () { me.close(); });
   key(controls, "round listen", "Audio only", "phones", function () { me.node.classList.add("listening"); me.node.classList.remove("watching"); me.bottom(); });
   this.pauser = key(controls, "centre", "Pause", "pause", function () { me.pause(!me.node.classList.contains("paused")); });
+  if (mac) {   // on the Mac the controls share a line with the window's own buttons, and come and go with them
+    var bar = add(controls, "div", "titlebar"), lights = add(bar, "span", "lights");
+    add(lights, "i"); add(lights, "i"); add(lights, "i");
+    this.macTitle = add(bar, "b", "mtitle");
+    this.video.tabIndex = 0;
+    this.video.addEventListener("keydown", function (e) {   // once the picture's been clicked: arrows switch embeds, space pauses
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); me.watch(((me.on || 0) + (e.key === "ArrowRight" ? 1 : EMBEDS.length - 1)) % EMBEDS.length); }
+      else if (e.key === " ") { e.preventDefault(); me.pause(!me.node.classList.contains("paused")); }
+    });
+  }
   var touch = false;
   this.video.addEventListener("pointerdown", function (e) { touch = e.pointerType !== "mouse"; });
   this.video.addEventListener("click", function () {   // on a touch screen the controls show on a tap and leave after a few seconds, as in the app
@@ -285,12 +322,14 @@ function Phone(host, mini) {
   var pills = this.strip = add(strip, "div", "pills");
   this.pills = EMBEDS.map(function (e, i) {
     var p = key(pills, "pill", "", null, function () { me.watch(i); });
-    add(p, "span", "kick"); p.appendChild(document.createTextNode(e[0])); add(p, "small", "", viewers(i));
+    plat(p, i); p.appendChild(document.createTextNode(e[0])); add(p, "small", "", viewers(i));
     return p;
   });
   add(strip, "span", "count", CONNECTED);
   this.pinSlot = add(strip, "span", "pinslot");
-  key(strip, "gear", "Settings", "gear", function () { me.settings("settings"); });
+  this.mailKey = key(strip, "mailkey", "Whispers", "mailFill", function () { me.whispers(); });
+  this.mailBadge = add(this.mailKey, "span", "badge");
+  if (!mac) key(strip, "gear", "Settings", "gear", function () { me.settings("settings"); });   // on the Mac, Settings is in the app menu
 
   this.pin = add(column, "div", "pin");
   this.poll = add(column, "div", "poll pollcard");
@@ -335,7 +374,11 @@ function Phone(host, mini) {
     if (!me.options_.hold) sendNow();
   });
   composer.addEventListener("submit", function (e) { e.preventDefault(); });   // Return never sends
-  this.input.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+  this.input.addEventListener("keydown", function (e) {   // Return never sends on iPhone; on the Mac it does
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    if (me.mac) sendNow();
+  });
   this.drawer = add(column, "div", "tray");   // filled the first time it opens
 
   // sheets that slide up over the app
@@ -345,10 +388,59 @@ function Phone(host, mini) {
   this.toast = add(screen, "div", "toast");
 
   if (mini) { Array.prototype.forEach.call(sim.querySelectorAll("button, input"), function (n) { n.tabIndex = -1; }); }
-  this.options_ = { darken: true, hold: true, latency: false, background: true, pip: true, minimize: true, hosts: true, cushion: false, volume: true, size: 13 };
+  this.options_ = { darken: true, hold: !mac, latency: false, background: true, pip: true, minimize: true, hosts: true, cushion: false, volume: true, size: 13,
+                    alerts: true, skipyt: false };
   log.forEach(function (m) { me.say(m); });
-  this.theme(); this.tell(); this.sync();
+  this.theme(); this.tell(); this.sync(); this.badge();
 }
+Phone.prototype.badge = function () {   // the unread count on the envelope
+  var n = unread();
+  this.mailBadge.textContent = n ? String(Math.min(n, 99)) : "";
+  this.mailBadge.classList.toggle("on", n > 0);
+};
+// Whispers: the inbox, then a conversation, with bubbles as in Messages
+Phone.prototype.whispers = function (nick) {
+  var me = this, s = this.sheet;
+  this.page = "whispers";
+  s.textContent = ""; s.className = "sheet settings whispers";
+  var head = add(s, "div", "head");
+  if (!nick) {
+    add(head, "span", "gap"); add(head, "b", "", "Whispers");
+    key(head, "done", "", null, function () { me.dismiss(); }).textContent = "Done";
+    var list = add(add(s, "div", "body"), "div", "group");
+    WHISPERS.forEach(function (c) {
+      var last = c.msgs[c.msgs.length - 1], row = key(list, "row wrow", "", null, function () { me.whispers(c.nick); });
+      add(row, "i", "dot" + (c.unread ? " on" : ""));
+      var text = add(row, "span", "wtext"), top = add(text, "span", "wtop");
+      add(top, "b", "", c.nick); add(top, "small", "", ago(last[2]));
+      chatText(add(text, "span", "wprev"), (last[0] ? "You: " : "") + last[1]);
+    });
+    this.node.classList.add("sheeted");
+    return;
+  }
+  var c = WHISPERS.filter(function (x) { return x.nick === nick; })[0];
+  if (!c) { c = { nick: nick, unread: 0, msgs: [] }; WHISPERS.unshift(c); }
+  c.unread = 0;
+  sims.forEach(function (p) { p.badge(); });
+  key(head, "go-back", "Back", "back", function () { me.whispers(); });
+  add(head, "b", "", nick); add(head, "span", "gap");
+  var body = add(s, "div", "body bubbles");
+  function bubble(m) { chatText(add(body, "div", "bubble " + (m[0] ? "me" : "them")), m[1]); }
+  c.msgs.forEach(bubble);
+  var form = add(s, "form", "composer wcomposer"), input = add(form, "input");
+  input.placeholder = "Whisper " + nick; input.maxLength = 120; input.autocomplete = "off";
+  var go = key(form, "wsend", "Send", "send", function () { say(); });
+  form.addEventListener("submit", function (e) { e.preventDefault(); if (me.mac) say(); });
+  function say() {
+    var text = input.value.trim();
+    if (!text) return;
+    var m = [1, text, Date.now()]; c.msgs.push(m); bubble(m); input.value = "";
+    body.scrollTop = body.scrollHeight;
+  }
+  if (this.mini) go.tabIndex = input.tabIndex = -1;
+  this.node.classList.add("sheeted");
+  requestAnimationFrame(function () { body.scrollTop = body.scrollHeight; });
+};
 
 Phone.prototype.bottom = function (force) {
   var l = this.lines;
@@ -395,6 +487,7 @@ Phone.prototype.tell = function () {   // the time on the phone is the visitor's
 };
 Phone.prototype.watch = function (i) {
   this.on = i;
+  if (this.macTitle) this.macTitle.textContent = EMBEDS[i][0];
   var listening = this.node.classList.contains("listening");
   this.node.classList.remove("paused");
   if (!listening) this.node.classList.add("watching");
@@ -492,6 +585,7 @@ Phone.prototype.user = function (who, m) {
   var name = add(s, "div", "who", who);
   name.style.color = m[1] === "rainbow" ? "#e8a020" : "var(--" + m[1] + ")";
   if (m[3]) add(s, "div", "flair", "Subscriber");
+  add(s, "div", "watching", "Watching " + EMBEDS[m[4] || 0][0]);
   var actions = add(s, "div", "actions");
   function action(label, picture, on, fn) {
     var b = key(actions, on ? "on" : "", label, picture, fn);
@@ -507,7 +601,7 @@ Phone.prototype.user = function (who, m) {
     $$("[data-who]", me.lines).forEach(function (l) { if (l.getAttribute("data-who") === who) l.classList.toggle("lit", me.highlighted[who]); });
     me.user(who, m);
   });
-  action("Whisper", "mail", false, function () { me.note("Sign in to whisper"); }).classList.add("off");
+  action("Whisper", "mail", false, function () { me.whispers(who); });
   action("Ignore", "eyeOff", false, function () {
     me.ignored[who] = true;
     $$("[data-who]", me.lines).forEach(function (l) { if (l.getAttribute("data-who") === who) l.remove(); });
@@ -532,9 +626,9 @@ Phone.prototype.settings = function (page) {
   this.page = page;
   s.textContent = ""; s.className = "sheet settings";
   var head = add(s, "div", "head");
-  if (page === "profile") {
+  if (page === "profile" || page === "ignored") {
     key(head, "go-back", "Back", "back", function () { me.settings("settings"); });
-    add(head, "b", "", "Profile"); add(head, "span", "gap");
+    add(head, "b", "", page === "profile" ? "Profile" : "Ignored"); add(head, "span", "gap");
   } else {
     add(head, "span", "gap"); add(head, "b", "", "Settings");
     key(head, "done", "", null, function () { me.dismiss(); }).textContent = "Done";
@@ -547,7 +641,14 @@ Phone.prototype.settings = function (page) {
     b.setAttribute("role", "switch"); b.setAttribute("aria-checked", set[name]);
     add(b, "span", "", label); add(b, "i", "switch");
   }
-  if (page === "profile") {
+  if (page === "ignored") {
+    var who = Object.keys(me.ignored).filter(function (n) { return me.ignored[n]; }), box = group("");
+    who.forEach(function (nick) {
+      var r = add(box, "div", "row"); add(r, "span", "", nick);
+      key(r, "link-button", "", null, function () { me.ignored[nick] = false; me.settings("ignored"); }).textContent = "Unignore";
+    });
+    if (!who.length) foot("No one. Tap a name in chat, then Ignore, to hide someone.");
+  } else if (page === "profile") {
     body.appendChild(idCard(true));
     foot("Tap the card to flip it.");
     var acct = group("Account"), signed = add(acct, "div", "row");
@@ -563,6 +664,15 @@ Phone.prototype.settings = function (page) {
     var profile = key(account, "row", "", null, function () { me.settings("profile"); });
     add(profile, "span", "", "Profile");
     var shown = add(profile, "span", "value", "You"); shown.appendChild(icon("next"));
+    var glorp = group("Glorp sync"), syncing = add(glorp, "div", "row");
+    add(syncing, "span", "", "Syncing as"); add(syncing, "span", "value", CARD.name);
+    foot("Name icons, hidden phrases and flairs, stream rules, your phone's theme and colours, and other embeds' chat, shared with Glorp, the app and userscript by StrawWaffle. Sync runs on his server, used with his permission.");
+    var looks = group("Appearance"), pick = key(looks, "row", "", null, function () {
+      setLook((look + 1) % LOOKS.length); picked.textContent = LOOKS[look][1]; picked.appendChild(icon("next"));
+    });
+    add(pick, "span", "", "Theme");
+    var picked = add(pick, "span", "value", LOOKS[look][1]); picked.appendChild(icon("next"));
+    foot("Themes from Glorp, by StrawWaffle. With Glorp sync on, this is Glorp's Phone and tablet look, so it changes there too.");
     var chat = group("Chat"), size = add(chat, "div", "row");
     add(size, "span", "", "Text size");
     var step = add(size, "span", "stepper");
@@ -572,21 +682,20 @@ Phone.prototype.settings = function (page) {
     key(step, "", "Larger text", null, function () { set.size = Math.min(22, set.size + 1); number.textContent = set.size; me.apply(); }).textContent = "+";
     toggle(chat, "Darken other embeds' chat", "darken");
     toggle(chat, "Hold to send", "hold");
-    var streams = group("Streams");
-    [["Latency counter", "latency"], ["Keep playing in the background", "background"], ["Picture in Picture on leaving", "pip"],
-     ["Minimize latency", "minimize"], ["Follow hosts", "hosts"], ["Extra buffer on mobile data", "cushion"],
-     ["Auto volume in audio only", "volume"]].forEach(function (r) { toggle(streams, r[0], r[1]); });
-    foot("Minimize latency is Kick only. Extra buffer plays about 20 seconds behind on mobile data to ride out dead spots. Auto volume is Kick and Twitch.");
     var gone = Object.keys(me.ignored).filter(function (n) { return me.ignored[n]; });
-    if (gone.length) {
-      var ign = group("Ignored");
-      gone.forEach(function (nick) {
-        var r = add(ign, "div", "row"); add(r, "span", "", nick);
-        key(r, "link-button", "", null, function () { me.ignored[nick] = false; me.settings(page); }).textContent = "Unignore";
-      });
-    }
+    var ign = key(chat, "row", "", null, function () { me.settings("ignored"); });
+    add(ign, "span", "", "Ignored");
+    var count = add(ign, "span", "value", gone.length ? String(gone.length) : "No one"); count.appendChild(icon("next"));
+    toggle(chat, "Whisper notifications", "alerts");
+    foot("Whispers alert right away while the app is open or playing in the background. Otherwise iOS lets the app check every so often, so they can come late. Needs the destiny.gg sign-in.");
+    var streams = group("Streams");
+    [["Latency counter", "latency"], ["Keep playing in the background", "background"], ["Media controls skip YouTube", "skipyt"],
+     ["Picture in Picture on leaving", "pip"], ["Minimize latency", "minimize"], ["Follow hosts", "hosts"],
+     ["Extra buffer on mobile data", "cushion"], ["Auto volume in audio only", "volume"]].forEach(function (r) { toggle(streams, r[0], r[1]); });
+    foot("Minimize latency is Kick only. Extra buffer plays about 20 seconds behind on mobile data to ride out dead spots. Auto volume is Kick and Twitch.");
     var about = group("About"), version = add(about, "div", "row");
     add(version, "span", "", "Version"); add(version, "span", "value", "{{VERSION}}");
+    foot("Unofficial fan app by murdrd. Glorp sync by StrawWaffle, github.com/StrawWaffle/glorp.");
   }
   body.scrollTop = was;
   this.node.classList.add("sheeted");
@@ -596,12 +705,24 @@ Phone.prototype.apply = function () {
   this.node.classList.toggle("timing", this.options_.latency);
   this.dim(); this.bottom(true);
 };
-Phone.prototype.theme = function () { this.node.classList.toggle("light", !this.mini && light); };
+Phone.prototype.theme = function () {
+  var t = LOOKS[look], st = this.node.style, keys = ["--bg", "--raised", "--tint", "--ink", "--dim", "--green", "--hi"];
+  this.node.classList.toggle("light", t.length > 2 ? !!t[2] : !this.mini && light);
+  keys.forEach(function (k, i) { if (t.length > 2) st.setProperty(k, t[3 + i]); else st.removeProperty(k); });
+};
+function setLook(i) {   // with Glorp sync, one choice changes every device
+  look = i;
+  sims.forEach(function (p) { p.theme(); });
+  tvs.forEach(function (t) { t.theme(); });
+  $$(".looks button").forEach(function (b, n) { b.setAttribute("aria-pressed", n === i); });
+}
 
 // ================================================================ the Apple TV app
 var TV_TEXT = {
   "Profile": "Your destiny.gg Membership Card, and the account. Change the Login Key or sign out from there.",
   "Show chat": "Polls still show with chat hidden.",
+  "Glorp sync": "Name icons, hidden phrases and flairs, stream rules, other embeds' chat and the look, shared with Glorp, the app and userscript by StrawWaffle. Sync runs on his server, used with his permission.",
+  "Theme": "The app's colours, from Glorp's themes by StrawWaffle. With Glorp sync on, picking one changes it everywhere.",
   "Darken other embeds' chat": "Dims messages from people watching another embed.",
   "Chat side": "Left or right.",
   "Chat style": "Overlay sits over the video. Pinned sits beside it.",
@@ -617,9 +738,9 @@ var TV_TEXT = {
   "About *****": "Unofficial fan app by murdrd. Version {{VERSION}}. Scan for the source.\n\nAV1 playback uses dav1d, © 2018-2019 VideoLAN and dav1d authors, BSD 2-Clause licence."
 };
 var TV_ROWS = [
-  ["Account", [["go", "Profile"]]],
+  ["Account", [["go", "Profile"], ["glorp", "Glorp sync"]]],
   ["Chat", [["switch", "Show chat", "chat"], ["switch", "Darken other embeds' chat", "darken"], ["pick", "Chat side", "side", ["Right", "Left"]],
-    ["pick", "Chat style", "style", ["Overlay", "Pinned"]], ["switch", "OLED black", "oled", "pinned"],
+    ["pick", "Chat style", "style", ["Overlay", "Pinned"]], ["switch", "OLED black", "oled", "pinned"], ["look", "Theme"],
     ["slide", "Width", "width", 380, 760, 20], ["slide", "Font size", "size", 15, 34, 1]]],
   ["Embeds", [["switch", "Preview on Home", "preview"], ["slide", "Bar auto-hide", "delay", 2, 15, 1], ["pick", "Latency counter", "latency", ["On", "Auto-hide", "Off"]],
     ["switch", "Minimize latency", "minimize"], ["switch", "Crop black bars", "crop"], ["pick", "Follow hosts", "hosts", ["Automatic", "Ask", "Off"]]]],
@@ -650,7 +771,7 @@ function TV(host) {
     var row = key(list, "tv-row", "", null, function () { me.watch(i); });
     var thumb = add(row, "img"); thumb.src = STILLS[i]; thumb.alt = "";
     var text = add(row, "span", "tv-text"), top = add(text, "span", "tv-top");
-    add(top, "span", "kick"); add(top, "b", "nm", e[0]); add(top, "em", "", viewers(i));
+    plat(top, i); add(top, "b", "nm", e[0]); add(top, "em", "", viewers(i));
     add(text, "span", "tv-title nm", e[2]);
     row.addEventListener("pointerenter", function () { me.focus(i); });
     row.addEventListener("pointerleave", function () { row.classList.remove("hot"); });
@@ -661,7 +782,7 @@ function TV(host) {
   this.hi = add(bar, "span", "tv-hi");
   this.pills = EMBEDS.map(function (e, i) {
     var pill = key(bar, "", "", null, function () { me.watch(i); });
-    add(pill, "span", "kick"); add(pill, "span", "nm", e[0]); add(pill, "small", "", viewers(i));
+    plat(pill, i); add(pill, "span", "nm", e[0]); add(pill, "small", "", viewers(i));
     return pill;
   });
   this.latency = add(view, "span", "tv-latency", "1.6s");
@@ -780,11 +901,22 @@ TV.prototype.layout = function () {   // chat as floating over the video, pinned
   n.style.setProperty("--cw", cw + "px"); n.style.setProperty("--cf", Math.round(o.size * .6 * 10) / 10 + "px");
   n.style.setProperty("--ez", (o.size * .6 / 27).toFixed(3));
   var chatOn = playing && !hidden;
+  // Crop black bars: beside pinned chat a 4:3 picture loses its side bars and chat narrows to fit it exactly;
+  // a wide film loses its top and bottom bars and runs the full width, with chat underneath
+  var shape = playing && this.on !== null ? EMBEDS[this.on][4] : null, crop = pinned && o.crop && chatOn && shape;
+  n.classList.toggle("crop43", crop === "4:3"); n.classList.toggle("under", crop === "21:9");
+  if (crop === "4:3") { cw = 960 - 720; n.style.setProperty("--cw", cw + "px"); }
+  if (crop === "21:9") left = false;
   var inset = pinned ? 0 : 40;
   n.style.setProperty("--pl", (chatOn && left ? cw + inset + 24 : 40) + "px");
-  n.style.setProperty("--lr", (chatOn && !left ? cw + inset + 16 : 40) + "px");
+  n.style.setProperty("--lr", (chatOn && !left && crop !== "21:9" ? cw + inset + 16 : 40) + "px");
   var last = this.lines.scrollHeight;
   this.lines.scrollTop = last;
+};
+TV.prototype.theme = function () {
+  var t = LOOKS[look], n = this.node, keys = ["--tbg", "--traised", "--ttint", "--tink", "--tdim", "--tgreen", "--thi"];
+  n.classList.toggle("themed", t.length > 2); n.classList.toggle("tlight", t.length > 2 && !!t[2]);
+  keys.forEach(function (k, i) { if (t.length > 2) n.style.setProperty(k, t[3 + i]); else n.style.removeProperty(k); });
 };
 TV.prototype.sync = function () {
   var me = this, p = G.poll;
@@ -863,6 +995,12 @@ TV.prototype.settings = function (page) {
           if (!b.width) return;
           o[k] = Math.round((d[3] + f * (d[4] - d[3])) / d[5]) * d[5]; show(); done();
         });
+      } else if (kind === "glorp") {
+        var gs = row(box, name, function () {});
+        add(gs, "span", "", name); add(gs, "span", "value", CARD.name);
+      } else if (kind === "look") {
+        var lk = row(box, name, function () { setLook((look + 1) % LOOKS.length); lv.textContent = LOOKS[look][1]; });
+        add(lk, "span", "", name); var lv = add(lk, "span", "value", LOOKS[look][1]);
       } else {
         var pl = row(box, name, function () {});
         add(pl, "span", "", name); add(pl, "span", "value", d[2]);
@@ -885,8 +1023,39 @@ function setLight(on) {
 for (var seed = 0; seed < 14; seed++) log.push(SAMPLE[seed % SAMPLE.length]);
 log.push({ combo: "FISHIES", count: 12 });
 var upNext = 14;
-$$("[data-phone]").forEach(function (host) { sims.push(new Phone(host, host.getAttribute("data-phone") === "mini")); });
-$$("[data-tv]").forEach(function (host) { tvs.push(new TV(host)); });
+$$("[data-phone]").forEach(function (host) {
+  var kind = host.getAttribute("data-phone"), mac = kind === "mac" || kind === "mac-mini", p = new Phone(host, kind === "mini" || kind === "mac-mini", mac);
+  sims.push(p);
+  if (mac) p.watch(0);
+});
+$$("[data-tv]").forEach(function (host) { var t = new TV(host); tvs.push(t); t.theme(); });
+
+// which device shows: on a computer the TV or the Mac beside the phone; on a phone, one at a time, the phone first
+$$(".devices-row").forEach(function (row) {
+  var narrow = matchMedia("(max-width: 860px)");
+  function show(what) {
+    row.setAttribute("data-show", what);
+    $$(".device-switch button", row).forEach(function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-show") === what); });
+    setTimeout(settle, 30);
+  }
+  $$(".device-switch button", row).forEach(function (b) { b.addEventListener("click", function () { show(b.getAttribute("data-show")); }); });
+  narrow.addEventListener("change", function () {
+    if (!narrow.matches && row.getAttribute("data-show") === "phone") show("tv");
+  });
+  show(narrow.matches ? "phone" : "tv");
+});
+
+// the MacBook is drawn at one size and scaled to fit, like the TV; its menu bar keeps the visitor's time
+$$(".mb-fit").forEach(function (fit) {
+  var book = $(".macbook", fit);
+  function size() { var k = Math.min(1, fit.clientWidth / 900); book.style.transform = "translateX(-50%) scale(" + k + ")"; fit.style.height = 549 * k + "px"; }
+  new ResizeObserver(size).observe(fit);
+});
+function clocks() {
+  var t = new Date().toLocaleTimeString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+  $$(".mb-clock").forEach(function (c) { c.textContent = t; });
+}
+clocks(); setInterval(clocks, 20000);
 setLight(document.documentElement.getAttribute("data-theme") === "light");
 addEventListener("themechange", function () { setLight(document.documentElement.getAttribute("data-theme") === "light"); });
 tvs.forEach(function (t) { t.show(STILLS[0]); });

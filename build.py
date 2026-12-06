@@ -70,6 +70,8 @@ def links(p):
 ICON = {
     "tv": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
           '<rect x="2.5" y="4" width="19" height="12.5" rx="2.2"/><path d="M8.5 20.5h7M12 16.5v4"/></svg>',
+    "mac": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+           '<rect x="3.5" y="4.5" width="17" height="11.5" rx="1.6"/><path d="M1.5 19.5h21"/></svg>',
     "phone": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
              '<rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><path d="M10.5 5.6h3"/></svg>',
 }
@@ -111,7 +113,14 @@ def view(p):
         body = f'<div class="split"><div class="words">{words(p, esc(p["name"]))}</div>{progress(p)}</div>'
     elif look == "tv":
         heading, details = words(p, p["name"]).split("<ul>", 1)
-        body = ('<div class="devices-row"><div data-tv></div>'
+        # the TV or the Mac (one at a time, the TV first) beside the phone, then Glorp's themes for all of them
+        switch = (f'<div class="device-switch" role="group" aria-label="Show"><button type="button" data-show="phone" aria-pressed="false" title="iPhone">{ICON["phone"]}</button>'
+                  f'<button type="button" data-show="tv" aria-pressed="true" title="Apple TV">{ICON["tv"]}</button>'
+                  f'<button type="button" data-show="mac" aria-pressed="false" title="Mac">{ICON["mac"]}</button></div>')
+        body = ('<div class="devices-row" data-show="tv"><div class="big"><div class="slot-tv"><div data-tv></div></div>'
+                '<div class="slot-mac"><div class="mb-fit"><div class="macbook"><div class="mb-frame"><div class="mb-screen">'
+                '<div class="mb-menubar"><b>*****</b><span>File</span><span>Edit</span><span>View</span><span>Stream</span><span>Window</span><span>Help</span>'
+                '<i class="mb-clock"></i></div><div class="mb-desk"><div data-phone="mac"></div></div></div></div><div class="mb-base"></div></div></div></div>' + switch + '</div>'
                 '<div class="demo"><div class="stage"><div data-phone="full"></div></div>'
                 '</div></div>'
                 f'<div class="about-apps"><div class="words">{heading}</div><div class="words"><ul>{details}</div></div>')
@@ -142,7 +151,7 @@ def tile(p):
         art = (f'<span class="soon-mark" style="--skull:url({uri(ROOT / "assets" / "bods-skull.png", "png")})"></span>'
                f'<span class="tile-pct">{p["progress"]["percent"]}% complete</span>')
     elif look == "tv":   # both apps, drawn by sim.js and sharing one chat
-        art = ('<span class="suite" inert aria-hidden="true"><span data-tv></span>'
+        art = ('<span class="suite" inert aria-hidden="true"><span class="suite-mac" data-phone="mac-mini"></span><span data-tv></span>'
                '<span class="suite-phone" data-phone="mini"></span></span>')
     elif look == "touchbar":
         art = '<span class="mini"><canvas class="clawd" width="316" height="120"></canvas></span>'
@@ -248,7 +257,7 @@ def build():
     page = page.replace("{{SIM_CSS}}", (ROOT / "sim.css").read_text()).replace("{{SIM_JS}}", (ROOT / "sim.js").read_text())
     # the stream (cut from the iPhone screenshot), then the other two embeds' start screens
     stills = [still("dgg_ios_watching.png", ("-crop", "44", "159", "746", "420")),
-              still("frame_anythingelse.png"), still("frame_dggjams.png")]
+              still("frame_anythingelse.png"), still("frame_dggjams.png"), still("frame_koloss.png"), still("frame_nuddell.png")]
     for n, picture in enumerate(stills):
         page = page.replace("{{STILL%d}}" % n, picture)
     page = page.replace("{{QR}}", (ROOT / "assets" / "qr.json").read_text())

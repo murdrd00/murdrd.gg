@@ -61,20 +61,22 @@ PROJECTS = [
     {
         "id": "dgg",
         # a pointer to the app this one pairs with, shown under the buttons with its emote
-        "friend": ("Also check out", "glorp", "by StrawWaffle", "https://strawwaffle.dev/glorp/"),
+        "friend": ("Also check out", "glorp", "by StrawWaffle, where the themes and Glorp sync come from", "https://strawwaffle.dev/glorp/"),
         "name": "*****",
         "short": "*****",
-        "kind": "Native Destiny.gg app for Apple TV and iPhone",
-        "blurb": "Native Destiny.gg app for Apple TV and iPhone: every live embed*, chat with emotes.",
+        "kind": "Native Destiny.gg app for Apple TV, iPhone and Mac",
+        "blurb": "Native Destiny.gg app for Apple TV, iPhone, iPad and Mac: every live embed*, chat with emotes, whispers.",
         "status": "*Live streams only. Rumble, Vimeo and VODs don't play, and on Apple TV a YouTube embed opens in "
                   "the YouTube app. Still in development. An unofficial fan project, not affiliated with destiny.gg.",
         "points": [
-            ("tv", "Kick, Twitch and AngelThump"),
-            ("phone", "Kick, Twitch, AngelThump and YouTube"),
+            ("tv", "Kick, Twitch, AngelThump and Linkers"),
+            ("phone", "Kick, Twitch, AngelThump, Linkers and YouTube"),
+            ("mac", "Kick, Twitch, AngelThump, Linkers and YouTube"),
         ],
         "links": [
             ("tvOS", "https://github.com/murdrd00/dgg-tv"),
             ("iOS", "https://github.com/murdrd00/dgg-ios"),
+            ("macOS", "https://github.com/murdrd00/dgg-mac"),
         ],
         "shots": [
             ("assets/shots/dgg_tv_stream.png", "Apple TV: a stream with chat over the video"),

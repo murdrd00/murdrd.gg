@@ -398,3 +398,164 @@
 .tv-wrap .pincard:hover { background: rgba(255,255,255,.2); box-shadow: inset 0 0 0 1.5px #fff; }
 .tv-wrap .tp-row:hover { background: #fff; color: #111; }
 .tv-wrap .pinx:hover, .tv-wrap .pinback:hover { background: #fff; color: #111; }
+
+/* whispers: the envelope, the inbox, and conversations in bubbles */
+.sim .mailkey { position: relative; display: grid; place-items: center; width: 24px; height: 28px; font-size: 16px; opacity: .65; flex: none; }
+.mailkey .badge { display: none; position: absolute; top: 0; right: -5px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: #ff3b30; color: #fff; font: 700 9.5px/15px -apple-system, sans-serif; text-align: center; }
+.mailkey .badge.on { display: block; }
+.sim .mailkey:has(.badge.on) { opacity: 1; }
+.whispers .wrow { align-items: flex-start; justify-content: flex-start; }
+.whispers .dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; }
+.whispers .dot.on { background: var(--tint); }
+.whispers .wtext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.whispers .wtop { display: flex; justify-content: space-between; gap: 8px; }
+.whispers .wtop small, .whispers .wprev { color: var(--dim); font-size: 11.5px; }
+.whispers .wprev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.whispers .emote { zoom: .55; vertical-align: middle; margin: -20px 1px; background-repeat: no-repeat; }
+.whispers .bubbles { display: flex; flex-direction: column; gap: 4px; padding: 8px 2px; }
+.whispers .bubbles > :first-child { margin-top: auto; }
+.bubble { max-width: 78%; padding: 6px 11px; border-radius: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.bubble.them { align-self: flex-start; background: var(--raised); }
+.bubble.me { align-self: flex-end; background: #1e7fd4; color: #fff; }
+.whispers .wcomposer { flex: none; padding: 8px 0 10px; }
+.sim .wsend { flex: none; font-size: 27px; color: var(--tint); }
+.usercard .watching { color: var(--dim); font-size: 11.5px; margin-top: 2px; }
+
+/* the Mac: a window, the picture beside chat, the controls on the window buttons' line */
+.mac-row { display: flex; justify-content: center; margin-top: 64px; }
+.sim.mac { width: min(100%, 880px); height: auto; aspect-ratio: 16 / 10; padding: 0; border-radius: 12px; border: 1px solid rgba(128,128,128,.35);
+  background: var(--bg); box-shadow: 0 40px 80px rgba(0,0,0,.45); }
+.mac .screen { flex-direction: row; border-radius: 11px; }
+.mac .status-bar, .mac .island { display: none; }
+.mac .video { display: block; flex: 1; min-width: 0; height: 100%; aspect-ratio: auto; background: #000; outline: none; }
+.mac.listening .video { display: none; }
+.mac .video img { object-fit: contain; }
+.mac .column { flex: 0 0 36%; min-width: 0; border-left: 1px solid rgba(128,128,128,.25); padding-top: 4px; }
+.mac.listening .column { flex: 1; }
+.mac .composer { padding-bottom: 10px; }
+.mac .controls .round { top: 5px; }
+.mac .controls .close { left: auto; right: 46px; }
+.titlebar { position: absolute; left: 0; right: 0; top: 0; height: 40px; display: flex; align-items: center; gap: 14px; padding: 0 12px;
+  background: linear-gradient(rgba(0,0,0,.55), transparent); pointer-events: none; }
+.lights { display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.mtitle { color: #fff; font-size: 13px; }
+.mac .shade { background: transparent; }
+.mac .sheet { left: auto; right: 14px; top: 14px; bottom: auto; width: min(320px, 46%); max-height: calc(100% - 28px); border-radius: 12px; padding-bottom: 12px;
+  opacity: 0; transform: translateY(-6px) scale(.98); transition: transform .2s, opacity .2s, visibility .2s; box-shadow: 0 20px 50px rgba(0,0,0,.45); border: 1px solid rgba(128,128,128,.25); }
+.mac.sheeted .sheet { opacity: 1; transform: none; }
+.mac .sheet.settings { height: 80%; }
+@media (max-width: 700px) {
+  .sim.mac { aspect-ratio: auto; height: 470px; }
+  .mac .screen { flex-direction: column; }
+  .mac .video { flex: none; height: auto; aspect-ratio: 16 / 9; }
+  .mac .column { flex: 1; border-left: 0; }
+  .mac .sheet { left: 10px; right: 10px; width: auto; }
+}
+.mac-row > [data-phone] { width: 100%; display: flex; justify-content: center; min-width: 0; }
+.bubble .emote { margin: -6px 1px; }
+.whispers .wprev .emote { margin: -6px 1px; }
+.whispers .wprev { line-height: 1.5; }
+.whispers .emote { display: inline-block; }
+
+/* the platforms' own marks */
+.plat { width: 11px; height: 11px; flex: none; background: currentColor; -webkit-mask: var(--kick) center / contain no-repeat; mask: var(--kick) center / contain no-repeat; }
+.plat.linkers { -webkit-mask-image: var(--linkers); mask-image: var(--linkers); }
+.plat.angelthump { -webkit-mask-image: var(--angelthump); mask-image: var(--angelthump); }
+:root { --linkers: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M23 1.2H15C13.2 1.2 12.4 1.6 10.6 2.9C8.9 4.1 6.3 5.3 4.6 7C4 7.6 3.7 8.3 3.7 9.2V10C2.2 10.4 1 11.6 1 13.5V14.8C1 16.4 2.2 17.6 3.7 18C3.9 20.4 4.8 22.8 7.4 22.8C9.5 22.8 10.5 21.5 11.4 20.6C12 20 12.6 20 13.5 20H18C20 20 21.8 21.2 23 22.2ZM13.3 6.6a1.25 1.55 0 1 0 0 3.1a1.25 1.55 0 1 0 0-3.1ZM7.3 12.7a3 3.2 0 1 0 0 6.4a3 3.2 0 1 0 0-6.4ZM21.4 10.2C22.6 13.8 21.2 17.6 17.8 19.5C20.1 16.9 21.3 13.8 21.4 10.2Z'/%3E%3C/svg%3E");
+  --angelthump: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='2.4' fill='black'/%3E%3Cpath d='M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8'/%3E%3C/svg%3E"); }
+
+/* the TV or the Mac beside the phone, picked with a small switch under it */
+.big { display: flex; flex-direction: column; align-items: center; gap: 16px; min-width: 0; }
+.big > div:not(.device-switch) { width: 100%; }
+.slot-mac { display: flex; justify-content: center; }
+.slot-mac .sim.mac { width: min(100%, calc(624px * var(--s, .88) * 1.6)); }
+.device-switch { display: flex; gap: 4px; padding: 4px; border-radius: 99px; background: var(--card); }
+.device-switch button { display: grid; place-items: center; width: 40px; height: 32px; border: 0; border-radius: 99px; background: none; color: var(--soft); cursor: pointer; }
+.device-switch button svg { width: 20px; height: 20px; }
+.device-switch button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+
+/* Glorp's themes, picked on the page */
+.looks { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 36px; text-align: center; }
+.looks-label { font-size: .78rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+.looks-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.looks-row button { border: 0; border-radius: 99px; padding: 7px 14px; background: var(--card); color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer; }
+.looks-row button[aria-pressed="true"] { background: var(--accent); color: var(--bg); font-weight: 650; }
+.looks-note { max-width: 560px; margin: 0; font-size: .85rem; color: var(--soft); }
+.looks-note a { color: var(--accent); font-weight: 650; }
+
+/* a Glorp theme on the TV: chat, cards, glass and Home's moving background in its colours */
+.tv-screen.themed { --dim: var(--tdim); --tint: var(--ttint); --green: var(--tgreen); --hi: var(--thi); color: var(--tink); }
+.themed .tv-panel, .themed .tv-pills, .themed .tv-latency, .themed .tv-menu, .themed .tv-button { background: color-mix(in srgb, var(--tbg) 70%, transparent); }
+.themed.playing.pinned .tv-chat { background: var(--tbg); }
+.themed .tv-poll:not(:empty), .themed .pin .pincard, .themed .tv-float.on { background: var(--traised); }
+.themed .tp-row { color: var(--tink); background: linear-gradient(90deg, color-mix(in srgb, var(--ttint) 40%, transparent) var(--share, 0%), color-mix(in srgb, var(--tink) 8%, transparent) var(--share, 0%)); }
+.themed .tv-connected, .themed .tv-title, .themed .tv-head small { color: var(--tdim); }
+.themed .tv-mesh { background: radial-gradient(60% 60% at 100% 0%, var(--ttint), transparent 70%), radial-gradient(55% 55% at 100% 70%, var(--traised), transparent 72%),
+  radial-gradient(70% 70% at 0% 100%, var(--traised), transparent 70%), var(--tbg); }
+.themed .tv-row.hot { color: #111; }
+.tlight .tv-backdrop { filter: blur(28px) saturate(1.1) brightness(1.25); }
+
+/* Crop black bars: a 4:3 picture fills the space beside narrower chat; a wide film runs the full width with chat under it */
+.crop43 .tv-stage { width: 720px !important; left: 0 !important; }
+.crop43 .tv-backdrop, .under .tv-backdrop { object-fit: cover !important; }
+.under .tv-stage { width: 960px !important; height: 411px; left: 0 !important; }
+.playing.pinned.under .tv-chat { top: 411px; bottom: 0; left: 0; right: 0; width: auto; padding: 8px 40px 8px; }
+.under .tv-cards, .under .tv-float { display: none !important; }
+.under .tv-menu { bottom: auto; top: 360px; }
+
+/* the home card: the Mac behind the TV, the phone in front */
+.suite-mac { position: absolute; left: -18px; top: -38px; z-index: 0; }
+.suite-mac .sim.mac { width: 880px; height: 550px; zoom: .27; pointer-events: none; box-shadow: 0 20px 40px rgba(0,0,0,.4); }
+.suite .tv-set { position: relative; z-index: 1; }
+.suite-phone { z-index: 2; }
+@media (max-width: 700px) { .slot-mac .sim.mac { width: 100%; } }
+/* five embeds in the TV's bar: a little tighter, so it clears the delay counter */
+.tv-screen .tv-pills button { padding: 5px 9px; font-size: 12px; gap: 5px; }
+/* the small Mac on the home card shows its window buttons */
+.suite-mac .controls { opacity: 1; }
+.suite-mac .controls .round, .suite-mac .controls .centre { display: none; }
+
+/* the switch sits under the TV without pushing it up, so it stays level with the phone */
+.big { position: relative; }
+.device-switch { position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%); z-index: 1; }
+.devices-row { margin-bottom: 52px; }
+
+/* the Mac app in a MacBook: a space grey frame and base, a desktop with a menu bar, the app's window on it */
+.mb-fit { position: relative; width: 100%; height: 549px; overflow: hidden; }
+.macbook { position: absolute; left: 50%; top: 0; width: 900px; transform: translateX(-50%); transform-origin: top center; }
+.mb-frame { width: 852px; height: 533px; margin: 0 auto; padding: 11px 11px 13px; border-radius: 20px 20px 6px 6px; background: #1b1b1d;
+  box-shadow: inset 0 0 0 1.5px #3a3a3e, 0 30px 60px rgba(0,0,0,.4); }
+.mb-screen { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 9px 9px 2px 2px;
+  background: radial-gradient(80% 90% at 15% 10%, #3c5fd6, transparent 70%), radial-gradient(70% 80% at 90% 90%, #b0479b, transparent 70%),
+    radial-gradient(60% 60% at 70% 20%, #2b9bd8, transparent 70%), #1a1840; }
+.mb-menubar { position: absolute; left: 0; right: 0; top: 0; height: 22px; display: flex; align-items: center; gap: 15px; padding: 0 12px;
+  background: rgba(20,20,40,.35); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; font: 12px -apple-system, BlinkMacSystemFont, sans-serif; }
+.mb-menubar b { font-weight: 700; letter-spacing: .02em; }
+.mb-clock { margin-left: auto; font-style: normal; font-variant-numeric: tabular-nums; }
+.mb-desk { position: absolute; left: 22px; right: 22px; top: 34px; bottom: 18px; }
+.mb-desk > [data-phone] { width: 100%; height: 100%; }
+.macbook .sim.mac { width: 100%; height: 100%; aspect-ratio: auto; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+.mb-base { position: relative; height: 16px; border-radius: 2px 2px 12px 12px; background: linear-gradient(#4a4a4f, #2a2a2d 45%, #1c1c1e); }
+.mb-base::after { content: ""; position: absolute; left: 50%; top: 0; width: 130px; height: 6px; margin-left: -65px; border-radius: 0 0 8px 8px; background: #161618; }
+@media (max-width: 700px) {
+  .macbook .sim.mac { height: 100%; }
+  .macbook .mac .screen { flex-direction: row; }
+  .macbook .mac .video { flex: 1; height: 100%; aspect-ratio: auto; }
+  .macbook .mac .column { flex: 0 0 36%; border-left: 1px solid rgba(128,128,128,.25); }
+}
+@media (max-width: 860px) {   /* stacked, the switch takes its own line again */
+  .device-switch { position: static; transform: none; }
+  .devices-row { margin-bottom: 0; }
+}
+
+/* which device shows */
+.devices-row:not([data-show="mac"]) .slot-mac, .devices-row[data-show="mac"] .slot-tv { display: none; }
+.device-switch button[data-show="phone"] { display: none; }
+@media (max-width: 860px) {
+  .device-switch button[data-show="phone"] { display: grid; }
+  .big .device-switch { order: -1; }
+  .devices-row { gap: 20px; }
+  .devices-row:not([data-show="phone"]) .demo, .devices-row[data-show="phone"] .slot-tv { display: none; }
+}
