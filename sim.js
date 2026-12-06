@@ -827,7 +827,7 @@ Desk.prototype.open = function (kind, title, cls) {
 Desk.prototype.close = function (kind) { var w = this.wins[kind]; if (w) { w.el.remove(); delete this.wins[kind]; } };
 function drag(handle, el, area, when) {   // by the title bar, kept inside the screen
   handle.addEventListener("pointerdown", function (e) {
-    if (e.target.closest(".lights, button") || (when && !when(e)) || el.classList.contains("zoomed") || el.classList.contains("full")) return;
+    if (e.target.closest(".lights, button, a, input, textarea, .mresize") || (when && !when(e)) || el.classList.contains("zoomed") || el.classList.contains("full")) return;
     e.preventDefault();
     var k = area.getBoundingClientRect().width / area.offsetWidth, x = e.clientX, y = e.clientY, left = el.offsetLeft, top = el.offsetTop;
     function move(ev) {
@@ -916,8 +916,8 @@ Desk.prototype.dock = function (host, p) {
   var w = 1000, h = 620;
   host.style.left = (this.el.offsetWidth - w) / 2 + "px"; host.style.top = Math.max(10, (this.el.offsetHeight - 76 - h) / 2) + "px";
   host.style.width = w + "px"; host.style.height = h + "px";
-  drag(p.video, host, this.el, function (e) {   // the line the window buttons are on
-    var r = p.video.getBoundingClientRect(), k = r.width / p.video.offsetWidth;
+  drag(host, host, this.el, function (e) {   // by its top line, whatever's showing: the video's window buttons, or Audio only's header
+    var r = host.getBoundingClientRect(), k = r.width / host.offsetWidth;
     return (e.clientY - r.top) / k < 44;
   });
   resizer(host, this.el, 640, 400);

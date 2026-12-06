@@ -62,6 +62,8 @@ PROJECTS = [
         "id": "dgg",
         # a pointer to the app this one pairs with, shown under the buttons with its emote
         "friend": ("Also check out", "glorp", "by StrawWaffle, where the themes and Glorp sync come from", "https://strawwaffle.dev/glorp/"),
+        # a box under it for name ideas, emailed to the address (through formsubmit.co: the first one sent asks that inbox to confirm)
+        "ask": ("Have a name for the app?", "contact@murdrd.gg"),
         "name": "*****",
         "short": "*****",
         "kind": "Native Destiny.gg app for Apple TV, iPhone and Mac",

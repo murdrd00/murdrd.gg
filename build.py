@@ -92,9 +92,18 @@ def friend(p):
             f'<a href="{esc(url)}">{esc(name)}</a> {esc(after)}</span></p>')
 
 
+def ask(p):
+    if not p.get("ask"):
+        return ""
+    question, to = p["ask"]
+    return (f'<form class="ask" data-to="{esc(to)}"><input name="idea" maxlength="80" autocomplete="off" placeholder="{esc(question)}" aria-label="{esc(question)}">'
+            '<input name="_honey" class="honey" tabindex="-1" autocomplete="off" aria-hidden="true">'
+            '<button type="submit" class="button" hidden>Send</button><span class="note" role="status"></span></form>')
+
+
 def words(p, title):
     status = f'<p class="status">{esc(p["status"])}</p>' if p["status"] else ""
-    return (f'<h1>{title}</h1><p class="blurb">{esc(p["blurb"])}</p>{friend(p)}'
+    return (f'<h1>{title}</h1><p class="blurb">{esc(p["blurb"])}</p>{friend(p)}{ask(p)}'
             f'<ul>{"".join(point(x) for x in p["points"])}</ul>'
             + (f'<p class="links">{links(p)}</p>' if p["links"] else "") + status)
 

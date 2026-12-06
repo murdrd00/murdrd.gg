@@ -129,6 +129,15 @@ li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; h
 .friend .chat-combo.left { left: auto; right: 100%; top: 50%; transform: translateY(-50%); padding-right: .6em; }
 .friend a { font-weight: 700; color: var(--accent); }
 .friend .glorp { flex: none; width: 28px; height: 28px; border: 0; padding: 0; background: url(https://cdn.destiny.gg/4.68.0/emotes/691a4c80becd1.png) 0 0 / 308px 28px no-repeat; }
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 0 38px; }   /* under the words, past the glorp */
+.ask input { flex: 0 1 280px; min-width: 0; padding: 8px 16px; border: 1px solid color-mix(in srgb, var(--soft) 40%, transparent); border-radius: 99px; background: var(--card); color: var(--ink); font: inherit; font-size: .95rem; }
+.ask input::placeholder { color: var(--soft); }
+.ask input:focus { outline: none; border-color: var(--accent); }
+.ask input:focus::placeholder { color: transparent; }
+.ask .button { border: 0; cursor: pointer; font-family: inherit; }
+.ask .button:disabled { opacity: .6; cursor: default; }
+.ask .honey { display: none; }
+.ask .note { font-size: .85rem; color: var(--soft); }
 .status { margin-top: 16px; font-size: .85rem; color: var(--soft); }
 
 .view { touch-action: manipulation; }   /* quick taps don't zoom the page */
@@ -488,6 +497,28 @@ $$(".friend .glorp").forEach(function (g) {
   });
 });
 
+// The name box under him: Send shows once something's typed, and the idea is emailed through formsubmit.co.
+$$(".ask").forEach(function (form) {
+  var box = form.elements.idea, send = $("button", form), note = $(".note", form);
+  box.addEventListener("input", function () { send.hidden = !box.value.trim(); note.textContent = ""; });
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var idea = box.value.trim();
+    if (!idea || send.disabled) return;
+    send.disabled = true; send.textContent = "Sending";
+    fetch("https://formsubmit.co/ajax/" + form.getAttribute("data-to"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ "Name idea": idea, _subject: "App name idea: " + idea.slice(0, 40), _template: "table", _captcha: "false", _honey: form.elements._honey.value })
+    }).then(function (r) { return r.json(); }).then(function (r) {
+      if (String(r.success) !== "true") throw 0;
+      box.value = ""; send.hidden = true; note.textContent = "Sent, thanks!";
+    }).catch(function () {
+      note.textContent = "Couldn't send it. Try " + form.getAttribute("data-to");
+    }).then(function () { send.disabled = false; send.textContent = "Send"; });
+  });
+});
+
 // Black Ops: a hit marker and some points.
 // Four white hit markers in one spot, and the fifth is red and scores: the kill. Click somewhere else and it starts over.
 var spot = null;
@@ -524,7 +555,7 @@ function pixels(x, y) {
 }
 
 // spam-clicking shouldn't highlight text (dragging to select still works, and so does the install command)
-addEventListener("mousedown", function (e) { if (e.detail > 1 && !e.target.closest("code")) e.preventDefault(); });
+addEventListener("mousedown", function (e) { if (e.detail > 1 && !e.target.closest("code, input")) e.preventDefault(); });
 
 // Touch Bar page: Clawd's plants, drawn by the app's own code. One row per kind, one column per stage.
 var plantSheet = new Image(), KINDS = 9, STAGES = 6, PW = 125, PH = 150, CW = 200, CH = 240, shapes = {};
@@ -572,7 +603,7 @@ addEventListener("pointercancel", function () { down = null; });
 addEventListener("pointerup", function (e) {
   var d = down; down = null;
   if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
-  if (e.button || e.target.closest("a, button, code, canvas, header, footer, .install, .sim, .tv-wrap")) return;
+  if (e.button || e.target.closest("a, button, code, canvas, header, footer, .install, .ask, .sim, .tv-wrap, .mb-fit")) return;
   var view = $(".view.on");
   if (!view) return;
   var x = e.pageX, y = e.pageY, finger = e.pointerType === "touch";
