@@ -115,14 +115,15 @@ def loadpage(p):
         span = upto - start
         if upto <= n:
             state, fill = "done", 1
-        elif not now:
-            state, fill, now = "now", max(.12, (n - start) / span), True
-        else:
-            state, fill = "todo", 0
+        else:   # everything left is one block, named only for the stage being worked on now
+            span = 100 - start
+            state, fill, now = "now", (n - start) / span, True
         shown = label if state != "todo" else ""   # what's to come isn't in the page at all, only how long its name is
         segs.append(f'<i class="{state}" data-l="{esc(shown)}" data-len="{len(label)}" data-at="{start}" style="--i:{len(segs)};--f:{fill:.2f}"></i>')
         spans.append(f"{span}fr")
         start = upto
+        if now:
+            break
     return (f'<div class="lp">'
             f'<div class="lp-head"><h1>{esc(p["name"])}</h1><span class="lp-pct" data-n="{n}">{n}<small>%</small></span></div>'
             f'<div class="lp-bar" tabindex="0" role="img" aria-label="{n} percent done" style="grid-template-columns:{" ".join(spans)}">'
