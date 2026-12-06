@@ -511,10 +511,10 @@ $$(".ask").forEach(function (form) {
       headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({ "Name idea": idea, _subject: "App name idea: " + idea.slice(0, 40), _template: "table", _captcha: "false", _honey: form.elements._honey.value })
     }).then(function (r) { return r.json(); }).then(function (r) {
-      if (String(r.success) !== "true") throw 0;
+      if (String(r.success) !== "true") throw r;
       box.value = ""; send.hidden = true; note.textContent = "Sent, thanks!";
-    }).catch(function () {
-      note.textContent = "Couldn't send it. Try " + form.getAttribute("data-to");
+    }).catch(function (r) {   // formsubmit says why when it can, e.g. that the form still needs activating
+      note.textContent = (r && r.message ? r.message + " " : "Couldn't send it. ") + "Try " + form.getAttribute("data-to");
     }).then(function () { send.disabled = false; send.textContent = "Send"; });
   });
 });
