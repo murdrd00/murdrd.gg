@@ -723,7 +723,15 @@ body { position: relative; }
 .crop43 .tv-backdrop, .under .tv-backdrop { object-fit: cover !important; }
 .under .tv-stage { width: 960px !important; height: 411px; left: 0 !important; }
 .playing.pinned.under .tv-chat { top: 411px; bottom: 0; left: 0; right: 0; width: auto; padding: 8px 40px 8px; }
-.under .tv-cards, .under .tv-float { display: none !important; }
+.under .tv-float { display: none !important; }
+/* under a wide film, the strip's right end has the connected count and the poll or pin; chat keeps the rest */
+.playing.pinned.under .tv-chat { display: grid; grid-template-columns: minmax(0, 1fr) 290px; grid-template-rows: minmax(0, 1fr) auto; column-gap: 18px; }
+.tv-screen.under .tv-connected { grid-column: 2; grid-row: 2; justify-self: end; padding-bottom: 0; margin: 4px 0 0; }
+.under .tv-cards { grid-column: 2; grid-row: 1; min-height: 0; overflow: hidden; --cf: 10.5px; }
+.under .tv-lines { grid-column: 1; grid-row: 1 / span 2; }
+.under .tv-cards:has(.tv-poll:not(:empty)) .pin { display: none; }
+.under .tv-poll .tp-hint { display: none; }
+.under .tv-pinslot { right: 40px; }
 .under .tv-menu { bottom: auto; top: 360px; }
 
 /* the home card: the Mac behind the TV, the phone in front */
@@ -898,6 +906,11 @@ body { position: relative; }
 .mb-dock .tbar i { width: 4px; height: 4px; border-radius: 50%; background: #ff5f57; }
 .mb-dock .tbar i:nth-child(2) { background: #febc2e; } .mb-dock .tbar i:nth-child(3) { background: #28c840; }
 .mb-dock .thumb b { flex: 1; display: grid; place-items: center; font: 600 8px -apple-system, sans-serif; color: rgba(255,255,255,.85); padding: 0 3px; overflow: hidden; }
+/* under a film the poll goes wide: its options side by side, as the app lays it out there */
+.under .tv-poll:not(:empty) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: .45em; }
+.under .tv-poll .tp-head, .under .tv-poll .tp-q, .under .tv-poll .ptimer { grid-column: 1 / -1; }
+.under .tv-poll .tp-row { margin-bottom: 0; }
+.under .tv-poll .tp-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 <script>
   document.documentElement.className = "js";
