@@ -95,9 +95,9 @@ def friend(p):
 def ask(p):
     if not p.get("ask"):
         return ""
-    question, to, topic = p["ask"]
-    return (f'<form class="ask" data-to="{esc(to)}" data-topic="{esc(topic)}"><input name="idea" maxlength="80" autocomplete="off" placeholder="{esc(question)}" aria-label="{esc(question)}">'
-            '<input name="_honey" class="honey" tabindex="-1" autocomplete="off" aria-hidden="true">'
+    question, to, key = p["ask"]
+    return (f'<form class="ask" data-to="{esc(to)}" data-key="{esc(key)}"><input name="idea" maxlength="80" autocomplete="off" placeholder="{esc(question)}" aria-label="{esc(question)}">'
+            '<input name="botcheck" class="honey" tabindex="-1" autocomplete="off" aria-hidden="true">'
             '<button type="submit" class="button" hidden>Send</button><span class="note" role="status"></span></form>')
 
 

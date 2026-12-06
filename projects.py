@@ -62,10 +62,9 @@ PROJECTS = [
         "id": "dgg",
         # a pointer to the app this one pairs with, shown under the buttons with its emote
         "friend": ("Also check out", "glorp", "by StrawWaffle, where the themes and Glorp sync come from", "https://strawwaffle.dev/glorp/"),
-        # in place of the name, a box for name ideas: each is posted to this ntfy.sh topic; subscribe to it in the ntfy app
-        # for a notification per idea. The address is only shown if sending fails. No sign-up; anyone who has the topic's
-        # name can read what's sent there, so it's a long, unguessable one.
-        "ask": ("Have a name for the app?", "contact@murdrd.gg", "murdrd-names-0240c76964a5"),
+        # in place of the name, a box for name ideas, emailed to the address through web3forms.com. The last part is the
+        # access key it sent there; it's public by design, and only ever sends to that one address.
+        "ask": ("Have a name for the app?", "contact@murdrd.gg", "6511018d-5703-4af6-8010-ce0e8f88d89d"),
         "name": "*****",
         "short": "*****",
         "kind": "Native Destiny.gg app for Apple TV, iPhone and Mac",
