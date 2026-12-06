@@ -78,8 +78,9 @@ ICON = {
 
 
 def point(x):
-    if isinstance(x, tuple):
-        return f'<li class="dev">{ICON[x[0]]}{esc(x[1])}</li>'
+    if isinstance(x, tuple):   # led by one or more device icons
+        icons = x[0] if isinstance(x[0], tuple) else (x[0],)
+        return f'<li class="dev"><span class="devs">{"".join(ICON[i] for i in icons)}</span>{esc(x[1])}</li>'
     return f"<li>{esc(x)}</li>"
 
 
@@ -118,9 +119,8 @@ def view(p):
                   f'<button type="button" data-show="tv" aria-pressed="true" title="Apple TV">{ICON["tv"]}</button>'
                   f'<button type="button" data-show="mac" aria-pressed="false" title="Mac">{ICON["mac"]}</button></div>')
         body = ('<div class="devices-row" data-show="tv"><div class="big"><div class="slot-tv"><div data-tv></div></div>'
-                '<div class="slot-mac"><div class="mb-fit"><div class="macbook"><div class="mb-frame"><div class="mb-screen">'
-                '<div class="mb-menubar"><b>*****</b><span>File</span><span>Edit</span><span>View</span><span>Stream</span><span>Window</span><span>Help</span>'
-                '<i class="mb-clock"></i></div><div class="mb-desk"><div data-phone="mac"></div></div></div></div><div class="mb-base"></div></div></div></div>' + switch + '</div>'
+                '<div class="slot-mac"><div class="mb-fit"><div class="macbook"><div class="mb-frame"><div class="mb-screen"><div class="mb-scaled">'
+                '<div class="mb-menubar"></div><div class="mb-desk"><div data-phone="mac"></div></div></div></div></div><div class="mb-base"></div></div></div></div>' + switch + '</div>'
                 '<div class="demo"><div class="stage"><div data-phone="full"></div></div>'
                 '</div></div>'
                 f'<div class="about-apps"><div class="words">{heading}</div><div class="words"><ul>{details}</div></div>')
@@ -151,7 +151,9 @@ def tile(p):
         art = (f'<span class="soon-mark" style="--skull:url({uri(ROOT / "assets" / "bods-skull.png", "png")})"></span>'
                f'<span class="tile-pct">{p["progress"]["percent"]}% complete</span>')
     elif look == "tv":   # both apps, drawn by sim.js and sharing one chat
-        art = ('<span class="suite" inert aria-hidden="true"><span class="suite-mac" data-phone="mac-mini"></span><span data-tv></span>'
+        art = ('<span class="suite" inert aria-hidden="true"><span class="suite-mac"><span class="macbook mini-book"><span class="mb-frame"><span class="mb-screen">'
+               '<span class="mb-menubar"><b>*****</b><i class="mb-clock"></i></span><span class="mb-desk" data-phone="mac-mini"></span></span></span>'
+               '<span class="mb-base"></span></span></span><span data-tv></span>'
                '<span class="suite-phone" data-phone="mini"></span></span>')
     elif look == "touchbar":
         art = '<span class="mini"><canvas class="clawd" width="316" height="120"></canvas></span>'
@@ -261,6 +263,7 @@ def build():
     for n, picture in enumerate(stills):
         page = page.replace("{{STILL%d}}" % n, picture)
     page = page.replace("{{QR}}", (ROOT / "assets" / "qr.json").read_text())
+    page = page.replace("{{MACICON}}", uri(ROOT / "assets" / "mac-icon.png", "png"))
     page = page.replace("{{CARD}}", (ROOT / "assets" / "profile-card.json").read_text())
     page = page.replace("{{EMOTE_LIST}}", (ROOT / "assets" / "emote-list.json").read_text())
     page = page.replace("{{VERSION}}", "1.0")

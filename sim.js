@@ -21,6 +21,7 @@ var COMBOS = ["FISHIES", "OOOO", "AngelThump", "DankWave"];
 var STILLS = ["{{STILL0}}", "{{STILL1}}", "{{STILL2}}", "{{STILL3}}", "{{STILL4}}"];
 function plat(parent, i) { return add(parent, "span", "plat " + EMBEDS[i][3]); }   // the platform's own mark
 var CARD = {{CARD}};
+var MACICON = "{{MACICON}}";
 var QR = {{QR}};
 var ALL = {{EMOTE_LIST}}, BY_NAME = {};   // every emote on the site: name, file, width, height
 ALL.forEach(function (e) { BY_NAME[e[0]] = e; });
@@ -87,6 +88,7 @@ function icon(name) {
     star: line + star + "</svg>", starOn: solid + star + "</svg>",
     mailFill: solid + '<path d="M3.200 6.300 12 12.600l8.800-6.300A2.500 2.500 0 0 0 18.500 5h-13a2.500 2.500 0 0 0-2.300 1.300ZM3 8.300V16.500A2.500 2.500 0 0 0 5.500 19h13a2.500 2.500 0 0 0 2.500-2.500V8.300l-9 6.400Z"/></svg>',
     mail: line + '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.500 8 6 8-6"/></svg>',
+    at: line + '<circle cx="12" cy="12" r="3.6"/><path d="M15.600 8.400v4.800a2.400 2.400 0 0 0 4.800 0V12a8.400 8.400 0 1 0-3.300 6.700"/></svg>',
     doc: line + '<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8.500 13h7M8.500 17h7"/></svg>',
     gear: solid + '<path fill-rule="evenodd" d="m10 2h4l.5 2.600 1.600.7 2.200-1.5 2.800 2.800-1.5 2.200.7 1.6 2.700.5v4l-2.600.5-.7 1.600 1.5 2.200-2.800 2.800-2.200-1.5-1.600.7-.5 2.700h-4l-.5-2.600-1.6-.7-2.2 1.500-2.800-2.800 1.500-2.200-.7-1.600L1.500 14v-4l2.600-.5.7-1.6-1.5-2.2 2.8-2.8 2.2 1.500 1.6-.7ZM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7Z"/></svg>',
     // eyes and mouth cut out of the face with evenodd (a mask by id broke wherever the first copy was hidden)
@@ -160,8 +162,16 @@ function darken(lines, watching, on) {
   });
 }
 // something said: every screen on the page gets it, since they're all the same chat
+var SPOKE = {};   // who's spoken since the page opened: nick -> { at, colour, embed, said: [[time, text]] }
+function spoke(m, at) {
+  if (m.combo) return;
+  var p = SPOKE[m[0]] = SPOKE[m[0]] || { said: [] };
+  p.at = at || Date.now(); p.colour = m[1]; p.embed = m[4] || 0;
+  p.said.unshift([p.at, m[2]]); p.said.length = Math.min(p.said.length, 8);
+}
 function broadcast(m) {
   var entry = m.combo ? { combo: m.combo, count: m.count } : m;
+  spoke(entry);
   log.push(entry); if (log.length > 20) log.shift();
   everyone().forEach(function (screen) { screen.say(entry); });
   return entry;
@@ -241,7 +251,20 @@ function qrCode(which) {
 }
 
 // the profile card from destiny.gg, as the apps draw it: tap to turn it over
-function idCard(tap) {
+function hash(t) { var h = 7; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; }
+function profile(nick) {
+  if (nick === "You" || nick === CARD.name) return CARD;
+  var h = hash(nick), joined = new Date(2014 + h % 11, (h >>> 4) % 12, 1 + (h >>> 8) % 27);
+  var bios = [null, "here for the debates", "big screen enjoyer", null, "mostly lurking", "watching from the couch"];
+  return { name: nick, joined: joined, tier: ["Tier 1 Subscriber", null, "Tier 2 Subscriber", null, "Tier 3 Subscriber"][h % 5],
+    team: ["Team PEPE", "Team YEE", null][(h >>> 3) % 3], since: "Member since " + joined.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
+    fields: [["Nationality", ["United States of America", "Canada", "United Kingdom", "Germany", "Australia", "Sweden"][(h >>> 5) % 6]],
+             ["Age", ["18-24", "25-34", "35-44"][(h >>> 7) % 3]], ["Standing", "Normal"]],
+    age: ["18-24", "25-34", "35-44"][(h >>> 7) % 3], bio: bios[(h >>> 9) % bios.length], photo: CARD.photo, signature: null,
+    number: "DGG-" + ("0000000" + (100000 + h % 900000)).slice(-8) };
+}
+function idCard(tap, card) {
+  var C = card || CARD;
   var box = make("div", "idcard"), flip = add(box, "div", "flip");
   var front = add(flip, "div", "face front"), back = add(flip, "div", "face back");
   add(front, "div", "cbar");
@@ -249,24 +272,25 @@ function idCard(tap) {
   var logo = add(top, "img"); logo.src = "https://cdn.destiny.gg/img/dgg-icon.d1d8f07375806583e6fc.png"; logo.alt = "";
   logo.onerror = function () { logo.remove(); };
   var who = add(top, "div", "cwho"); add(who, "b", "", "DESTINY.GG"); add(who, "small", "", "Membership Card");
-  add(top, "span", "badge blue", CARD.tier);
+  if (C.tier) add(top, "span", "badge blue", C.tier);
   var mid = add(inner, "div", "cmid"), left = add(mid, "div", "cphoto");
-  var photo = add(left, "img"); photo.src = CARD.photo; photo.alt = ""; photo.onerror = function () { photo.style.visibility = "hidden"; };
-  add(left, "span", "badge green", CARD.team);
+  var photo = add(left, "img"); photo.src = C.photo; photo.alt = ""; photo.onerror = function () { photo.style.visibility = "hidden"; };
+  if (C.team) add(left, "span", "badge green", C.team);
   var info = add(mid, "div", "cinfo");
-  add(info, "small", "", "NAME"); add(info, "b", "cname", CARD.name); add(info, "small", "dim", CARD.since); add(info, "hr");
-  CARD.fields.forEach(function (f) { var r = add(info, "div", "cfield"); add(r, "small", "", f[0].toUpperCase()); add(r, "span", "", f[1]); });
-  var bio = add(inner, "div", "cbio"); add(bio, "small", "", "BIOGRAPHY"); add(bio, "span", "", CARD.bio);
+  add(info, "small", "", "NAME"); add(info, "b", "cname", C.name); add(info, "small", "dim", C.since); add(info, "hr");
+  C.fields.forEach(function (f) { var r = add(info, "div", "cfield"); add(r, "small", "", f[0].toUpperCase()); add(r, "span", "", f[1]); });
+  if (C.bio) { var bio = add(inner, "div", "cbio"); add(bio, "small", "", "BIOGRAPHY"); add(bio, "span", "", C.bio); }
   add(back, "div", "cbar");
   var rear = add(back, "div", "in");
   add(rear, "small", "", "SIGNATURE");
   var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 5900 1000"); svg.setAttribute("class", "sig");
   var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", CARD.signature); path.setAttribute("fill", "none"); path.setAttribute("stroke", "currentColor");
+  path.setAttribute("d", C.signature); path.setAttribute("fill", "none"); path.setAttribute("stroke", "currentColor");
   path.setAttribute("stroke-width", "34"); path.setAttribute("stroke-linecap", "round"); path.setAttribute("stroke-linejoin", "round");
-  svg.appendChild(path); rear.appendChild(svg);
-  add(rear, "hr"); add(rear, "small", "", "MEMBER NO."); add(rear, "b", "cnum", CARD.number);
+  svg.appendChild(path);
+  if (C.signature) rear.appendChild(svg); else add(rear, "p", "nosig", "Not signed");
+  add(rear, "hr"); add(rear, "small", "", "MEMBER NO."); add(rear, "b", "cnum", C.number);
   if (tap) box.addEventListener("click", function (e) { e.stopPropagation(); box.classList.toggle("turned"); });
   else box.style.cursor = "default";
   return box;
@@ -339,11 +363,13 @@ function Phone(host, mini, mac) {
   this.more = key(box, "more", "", null, function () {   // jump to the newest message, and stop any momentum
     var l = me.lines;
     l.style.overflowY = "hidden"; l.scrollTop = l.scrollHeight;
-    requestAnimationFrame(function () { l.style.overflowY = ""; me.below = 0; me.showMore(); });
+    requestAnimationFrame(function () { l.style.overflowY = ""; me.below = 0; me.following = true; me.showMore(); });
   });
-  this.lines.addEventListener("scroll", function () {
-    if (me.lines.scrollHeight - me.lines.scrollTop - me.lines.clientHeight < 40 && me.below) { me.below = 0; me.showMore(); }
+  this.lines.addEventListener("scroll", function () {   // only scrolling back stops it following; a poll or pin coming and going doesn't
+    me.following = me.lines.scrollHeight - me.lines.scrollTop - me.lines.clientHeight < 40;
+    if (me.following && me.below) { me.below = 0; me.showMore(); }
   });
+  new ResizeObserver(function () { if (me.following !== false) me.lines.scrollTop = me.lines.scrollHeight; }).observe(this.lines);
   this.suggest = add(column, "div", "suggest");
   var composer = add(column, "form", "composer");
   this.input = add(composer, "input"); this.input.placeholder = "Message"; this.input.maxLength = 120; this.input.autocomplete = "off";
@@ -400,22 +426,23 @@ Phone.prototype.badge = function () {   // the unread count on the envelope
 };
 // Whispers: the inbox, then a conversation, with bubbles as in Messages
 Phone.prototype.whispers = function (nick) {
-  var me = this, s = this.sheet;
+  var me = this;
   this.page = "whispers";
-  s.textContent = ""; s.className = "sheet settings whispers";
+  var s = this.surface("whispers", "settings whispers", "Whispers");
   var head = add(s, "div", "head");
   if (!nick) {
     add(head, "span", "gap"); add(head, "b", "", "Whispers");
     key(head, "done", "", null, function () { me.dismiss(); }).textContent = "Done";
     var list = add(add(s, "div", "body"), "div", "group");
-    WHISPERS.forEach(function (c) {
+    function latest(c) { return c.msgs.length ? c.msgs[c.msgs.length - 1][2] : 0; }
+    WHISPERS.slice().sort(function (a, b) { return latest(b) - latest(a); }).forEach(function (c) {   // newest conversation first
       var last = c.msgs[c.msgs.length - 1], row = key(list, "row wrow", "", null, function () { me.whispers(c.nick); });
       add(row, "i", "dot" + (c.unread ? " on" : ""));
       var text = add(row, "span", "wtext"), top = add(text, "span", "wtop");
       add(top, "b", "", c.nick); add(top, "small", "", ago(last[2]));
       chatText(add(text, "span", "wprev"), (last[0] ? "You: " : "") + last[1]);
     });
-    this.node.classList.add("sheeted");
+    this.retitle();
     return;
   }
   var c = WHISPERS.filter(function (x) { return x.nick === nick; })[0];
@@ -438,13 +465,14 @@ Phone.prototype.whispers = function (nick) {
     body.scrollTop = body.scrollHeight;
   }
   if (this.mini) go.tabIndex = input.tabIndex = -1;
-  this.node.classList.add("sheeted");
+  this.retitle();
   requestAnimationFrame(function () { body.scrollTop = body.scrollHeight; });
 };
 
 Phone.prototype.bottom = function (force) {
   var l = this.lines;
-  if (force || l.scrollHeight - l.scrollTop - l.clientHeight < 120) l.scrollTop = l.scrollHeight;
+  if (force) this.following = true;
+  if (this.following !== false) l.scrollTop = l.scrollHeight;
 };
 Phone.prototype.stick = function () { this.bottom(); };
 Phone.prototype.sync = function () {   // the poll and the pin, as everyone has them
@@ -454,7 +482,7 @@ Phone.prototype.sync = function () {   // the poll and the pin, as everyone has 
   this.bottom();
 };
 Phone.prototype.say = function (m) {
-  var me = this, near = this.lines.scrollHeight - this.lines.scrollTop - this.lines.clientHeight < 60;
+  var me = this, near = this.following !== false;
   if (!m.combo) {
     (this.history[m[0]] = this.history[m[0]] || []).unshift({ at: new Date(), text: m[2] });
     this.history[m[0]].length = Math.min(this.history[m[0]].length, 6);
@@ -570,7 +598,19 @@ Phone.prototype.tray = function (open) {
   this.face.textContent = ""; this.face.appendChild(icon(open ? "keys" : "smile"));
   setTimeout(function () { me.bottom(true); }, 300);
 };
-Phone.prototype.dismiss = function () { this.node.classList.remove("sheeted"); };
+Phone.prototype.dismiss = function () {
+  if (this.desk) { if (this.current) this.desk.close(this.current); return; }
+  this.node.classList.remove("sheeted");
+};
+Phone.prototype.surface = function (kind, cls, title) {   // a sheet over the phone, or the Mac's own window for it
+  if (this.desk) { this.current = kind; return this.desk.open(kind, title, cls); }
+  var s = this.sheet; s.textContent = ""; s.className = "sheet " + cls; this.node.classList.add("sheeted"); return s;
+};
+Phone.prototype.retitle = function () {
+  var w = this.desk && this.desk.wins[this.current];
+  if (!w) return;
+  var b = w.body.querySelector(".head b"); if (b && b.textContent) w.title.textContent = b.textContent;
+};
 Phone.prototype.note = function (text) {
   var t = this.toast;
   t.textContent = text; t.classList.add("on");
@@ -579,13 +619,17 @@ Phone.prototype.note = function (text) {
 };
 // the site's user menu: who someone is, what they've just said, and what you can do about them
 Phone.prototype.user = function (who, m) {
-  var me = this, s = this.sheet;
-  s.textContent = ""; s.className = "sheet usercard";
+  var me = this, card = profile(who), mine = who === "You", s = this.surface("user:" + who, "usercard", who);
   add(s, "div", "grabber");
-  var name = add(s, "div", "who", who);
+  var name = add(s, "div", "who", mine ? CARD.name : who);
   name.style.color = m[1] === "rainbow" ? "#e8a020" : "var(--" + m[1] + ")";
-  if (m[3]) add(s, "div", "flair", "Subscriber");
-  add(s, "div", "watching", "Watching " + EMBEDS[m[4] || 0][0]);
+  if (card.tier) add(s, "div", "flairs", card.tier.replace(" Subscriber", "") + " Subscriber");
+  var joined = mine ? "Joined July 17, 2024" : "Joined " + card.joined.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  add(s, "div", "facts", joined + " · Age " + (mine ? "25-34" : card.age));
+  var at = (SPOKE[who] || {}).embed || 0, here = me.on === at;
+  var go = key(s, "watch", "", null, function () { if (!here) { me.watch(at); me.dismiss(); } });
+  add(go, "span", "dim", "Watching"); plat(go, at); add(go, "b", "", EMBEDS[at][0]);
+  if (here) add(go, "small", "dim", "Same as you"); else go.appendChild(icon("next"));
   var actions = add(s, "div", "actions");
   function action(label, picture, on, fn) {
     var b = key(actions, on ? "on" : "", label, picture, fn);
@@ -593,38 +637,64 @@ Phone.prototype.user = function (who, m) {
     return b;
   }
   var stalking = false;
-  action("Stalk", "eye", false, function (b) {
-    stalking = !stalking; b.classList.toggle("on", stalking); history(stalking);
-  });
+  action("Stalk", "eye", false, function (b) { stalking = !stalking; b.classList.toggle("on", stalking); history(stalking); });
   action("Highlight", this.highlighted[who] ? "starOn" : "star", this.highlighted[who], function () {
     me.highlighted[who] = !me.highlighted[who];
     $$("[data-who]", me.lines).forEach(function (l) { if (l.getAttribute("data-who") === who) l.classList.toggle("lit", me.highlighted[who]); });
     me.user(who, m);
   });
-  action("Whisper", "mail", false, function () { me.whispers(who); });
-  action("Ignore", "eyeOff", false, function () {
-    me.ignored[who] = true;
-    $$("[data-who]", me.lines).forEach(function (l) { if (l.getAttribute("data-who") === who) l.remove(); });
-    me.dismiss(); me.note(who + " ignored");
-  });
+  if (!mine) {
+    action("Mention", "at", false, function () { me.input.value = who + " "; me.typing(); me.dismiss(); me.input.focus(); });
+    action("Whisper", "mail", false, function () { me.dismiss(); me.whispers(who); });
+    action("Ignore", "eyeOff", false, function () {
+      me.ignored[who] = true;
+      $$("[data-who]", me.lines).forEach(function (l) { if (l.getAttribute("data-who") === who) l.remove(); });
+      me.dismiss(); me.note(who + " ignored");
+    });
+  }
   action("Logs", "doc", false, function () { me.note("The app opens rustlesearch here"); });
+  s.appendChild(idCard(true, card));
   var said = add(s, "div", "said-before");
   function history(all) {
     said.textContent = "";
-    var rows = (me.history[who] || []).slice(0, 2);
+    var rows = (me.history[who] || []).slice(0, 3);
     if (all) rows = rows.concat([{ at: new Date(Date.now() - 864e5), text: "anyone else watching on the TV app" },
       { at: new Date(Date.now() - 9e7), text: "that poll was close" }]);
     rows.forEach(function (r) { var row = add(said, "div"); add(row, "small", "", clock(r.at)); chatText(add(row, "p"), r.text); });
   }
   history(false);
-  this.node.classList.add("sheeted");
+  this.retitle();
 };
+// the Mac's own small windows
+Phone.prototype.about = function () {
+  var s = this.surface("about", "aboutwin", "About *****");
+  add(s, "b", "about-name", "*****"); add(s, "p", "dim", "Version {{VERSION}}");
+  add(s, "p", "", "Unofficial fan app by murdrd. Glorp sync by StrawWaffle, github.com/StrawWaffle/glorp.");
+};
+Phone.prototype.mentions = function () {
+  var s = this.surface("mentions", "mentions", "Mentions");
+  add(s, "p", "dim", "Everything that's named you, from polecat.me's logger as Glorp reads it.");
+  var box = add(s, "div", "lines mlines");
+  [["nightowl", "blue", "murdrd is the mac app out yet"], ["halfdome", "leaf", "murdrd the poll on the TV is so clean"],
+   ["koloss", "teal", "murdrd movie night at 9 CINEMA"]].forEach(function (m) { box.appendChild(lineFor(m)); });
+};
+Phone.prototype.closeTop = function () {
+  var d = this.desk, best = null;
+  if (!d) return;
+  Object.keys(d.wins).forEach(function (k) { if (!best || +d.wins[k].el.style.zIndex > +d.wins[best].el.style.zIndex) best = k; });
+  if (best) d.close(best);
+};
+Phone.prototype.zoom = function (z) {   // the picture, pinched or from the View menu
+  this.zoomed = z === 1 ? 1 : Math.max(1, Math.min(5, (this.zoomed || 1) * z));
+  this.picture.style.transform = "scale(" + this.zoomed + ")";
+};
+
 // Settings, in the app's order. The title and Done stay put while the form scrolls.
 Phone.prototype.settings = function (page) {
-  var me = this, s = this.sheet, set = this.options_;
-  var was = s.className === "sheet settings" && this.page === page && s.lastChild ? s.lastChild.scrollTop : 0;
+  var me = this, set = this.options_, old = this.desk ? this.desk.body("settings") : this.sheet;
+  var was = old && old.classList.contains("settings") && !old.classList.contains("whispers") && this.page === page && old.lastChild ? old.lastChild.scrollTop : 0;
   this.page = page;
-  s.textContent = ""; s.className = "sheet settings";
+  var s = this.surface("settings", "settings", "Settings");
   var head = add(s, "div", "head");
   if (page === "profile" || page === "ignored") {
     key(head, "go-back", "Back", "back", function () { me.settings("settings"); });
@@ -681,7 +751,7 @@ Phone.prototype.settings = function (page) {
     number = add(step, "b", "", String(set.size));
     key(step, "", "Larger text", null, function () { set.size = Math.min(22, set.size + 1); number.textContent = set.size; me.apply(); }).textContent = "+";
     toggle(chat, "Darken other embeds' chat", "darken");
-    toggle(chat, "Hold to send", "hold");
+    if (!me.mac) toggle(chat, "Hold to send", "hold");   // the Mac sends on Return
     var gone = Object.keys(me.ignored).filter(function (n) { return me.ignored[n]; });
     var ign = key(chat, "row", "", null, function () { me.settings("ignored"); });
     add(ign, "span", "", "Ignored");
@@ -691,14 +761,14 @@ Phone.prototype.settings = function (page) {
     var streams = group("Streams");
     [["Latency counter", "latency"], ["Keep playing in the background", "background"], ["Media controls skip YouTube", "skipyt"],
      ["Picture in Picture on leaving", "pip"], ["Minimize latency", "minimize"], ["Follow hosts", "hosts"],
-     ["Extra buffer on mobile data", "cushion"], ["Auto volume in audio only", "volume"]].forEach(function (r) { toggle(streams, r[0], r[1]); });
+     ["Extra buffer on mobile data", "cushion"], ["Auto volume in audio only", "volume"]].forEach(function (r) { if (!(me.mac && r[1] === "cushion")) toggle(streams, r[0], r[1]); });
     foot("Minimize latency is Kick only. Extra buffer plays about 20 seconds behind on mobile data to ride out dead spots. Auto volume is Kick and Twitch.");
     var about = group("About"), version = add(about, "div", "row");
     add(version, "span", "", "Version"); add(version, "span", "value", "{{VERSION}}");
     foot("Unofficial fan app by murdrd. Glorp sync by StrawWaffle, github.com/StrawWaffle/glorp.");
   }
   body.scrollTop = was;
-  this.node.classList.add("sheeted");
+  this.retitle();
 };
 Phone.prototype.apply = function () {
   this.lines.style.fontSize = this.options_.size + "px";
@@ -709,6 +779,7 @@ Phone.prototype.theme = function () {
   var t = LOOKS[look], st = this.node.style, keys = ["--bg", "--raised", "--tint", "--ink", "--dim", "--green", "--hi"];
   this.node.classList.toggle("light", t.length > 2 ? !!t[2] : !this.mini && light);
   keys.forEach(function (k, i) { if (t.length > 2) st.setProperty(k, t[3 + i]); else st.removeProperty(k); });
+  if (this.desk) { var d = this.desk; Object.keys(d.wins).forEach(function (k) { d.paint(d.wins[k].el); }); }
 };
 function setLook(i) {   // with Glorp sync, one choice changes every device
   look = i;
@@ -717,10 +788,199 @@ function setLook(i) {   // with Glorp sync, one choice changes every device
   $$(".looks button").forEach(function (b, n) { b.setAttribute("aria-pressed", n === i); });
 }
 
+// ================================================================ the Mac's desktop
+function Desk(el, phone) { this.el = el; this.phone = phone; this.wins = {}; this.z = 10; this.n = 0; }
+Desk.prototype.body = function (kind) { var w = this.wins[kind]; return w ? w.body : null; };
+Desk.prototype.paint = function (el) {   // a window has the app's colours
+  var src = this.phone.node;
+  el.classList.toggle("light", src.classList.contains("light"));
+  ["--bg", "--raised", "--tint", "--ink", "--dim", "--green", "--hi"].forEach(function (k) {
+    var v = src.style.getPropertyValue(k); if (v) el.style.setProperty(k, v); else el.style.removeProperty(k);
+  });
+};
+Desk.prototype.open = function (kind, title, cls) {
+  var me = this, w = this.wins[kind];
+  if (!w) {
+    var size = { whispers: [390, 500], settings: [460, 580], about: [320, 260], mentions: [440, 400] }[kind.split(":")[0]] || [380, 600];
+    var el = add(this.el, "div", "sim mwin"), bar = add(el, "div", "mwin-bar"), lights = add(bar, "span", "lights");
+    var red = add(lights, "i"), yellow = add(lights, "i"), green = add(lights, "i"), t = add(bar, "span", "mwin-title", title);
+    var body = add(el, "div", "mwin-body"), k = this.n++ % 6;
+    el.style.width = size[0] + "px"; el.style.height = size[1] + "px";
+    el.style.left = Math.max(10, this.el.offsetWidth - size[0] - 40 - k * 30) + "px"; el.style.top = 20 + k * 26 + "px";
+    w = this.wins[kind] = { el: el, body: body, title: t };
+    red.addEventListener("click", function () { me.close(kind); });
+    yellow.addEventListener("click", function () { me.minimize(el, w.title.textContent); });
+    green.addEventListener("click", function () { el.classList.toggle("zoomed"); });
+    el.addEventListener("pointerdown", function () { el.style.zIndex = ++me.z; });
+    drag(bar, el, this.el);
+    resizer(el, this.el, 300, 220);
+    this.paint(el);
+  }
+  w.el.style.zIndex = ++this.z;
+  w.body.textContent = ""; w.body.className = "mwin-body " + cls; w.title.textContent = title;
+  return w.body;
+};
+Desk.prototype.close = function (kind) { var w = this.wins[kind]; if (w) { w.el.remove(); delete this.wins[kind]; } };
+function drag(handle, el, area, when) {   // by the title bar, kept inside the screen
+  handle.addEventListener("pointerdown", function (e) {
+    if (e.target.closest(".lights, button") || (when && !when(e)) || el.classList.contains("zoomed") || el.classList.contains("full")) return;
+    e.preventDefault();
+    var k = area.getBoundingClientRect().width / area.offsetWidth, x = e.clientX, y = e.clientY, left = el.offsetLeft, top = el.offsetTop;
+    function move(ev) {
+      el.style.left = Math.max(-el.offsetWidth + 80, Math.min(area.offsetWidth - 80, left + (ev.clientX - x) / k)) + "px";
+      el.style.top = Math.max(0, Math.min(area.offsetHeight - 30, top + (ev.clientY - y) / k)) + "px";
+    }
+    function up() { removeEventListener("pointermove", move); removeEventListener("pointerup", up); }
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  });
+}
+function macMenus(bar, p, host) {
+  var open = null, drop = null;
+  function main() { host.style.zIndex = ++p.desk.z; }
+  var menus = [
+    ["*****", [["About *****", "", function () { p.about(); }], 0, ["Settings…", "⌘,", function () { p.settings("settings"); }], 0, ["Hide *****", "⌘H"], ["Quit *****", "⌘Q"]]],
+    ["File", [["Close Window", "⌘W", function () { p.closeTop(); }]]],
+    ["Edit", [["Undo", "⌘Z"], ["Redo", "⇧⌘Z"], 0, ["Cut", "⌘X"], ["Copy", "⌘C"], ["Paste", "⌘V"], ["Select All", "⌘A"]]],
+    ["Format", [["Bigger Chat Text", "⌘+", function () { p.options_.size = Math.min(22, p.options_.size + 1); p.apply(); }],
+                ["Smaller Chat Text", "⌘−", function () { p.options_.size = Math.max(12, p.options_.size - 1); p.apply(); }]]],
+    ["View", [["Zoom In", "", function () { p.zoom(1.5); }], ["Zoom Out", "", function () { p.zoom(1 / 1.5); }], ["Actual Size", "", function () { p.zoom(1); }], 0,
+              ["Enter Full Screen", "⌃⌘F", function () { p.desk.fullscreen(); }, function () { return host.classList.contains("full"); }]]],
+    ["Stream", [["Next Embed", "⌥⌘→", function () { p.watch(((p.on || 0) + 1) % EMBEDS.length); }],
+                ["Previous Embed", "⌥⌘←", function () { p.watch(((p.on || 0) + EMBEDS.length - 1) % EMBEDS.length); }], 0,
+                [p.node.classList.contains("paused") ? "Play" : "Pause", "⌥⌘P", function () { p.pause(!p.node.classList.contains("paused")); }],
+                ["Audio Only", "⇧⌘A", function () { var on = p.node.classList.toggle("listening"); p.node.classList.toggle("watching", !on); p.bottom(true); },
+                 function () { return p.node.classList.contains("listening"); }],
+                ["Picture in Picture", "⇧⌘P"],
+                ["Show Chat", "⇧⌘C", function () { p.node.classList.toggle("nochat"); }, function () { return !p.node.classList.contains("nochat"); }],
+                ["Chat on Left", "", function () { p.node.classList.toggle("chatleft"); }, function () { return p.node.classList.contains("chatleft"); }], 0,
+                ["Whispers", "⌥⌘W", function () { p.whispers(); }], ["Mentions", "⇧⌘M", function () { p.mentions(); }],
+                ["Close Stream", "⌘⎋", function () { p.close(); }]]],
+    ["Window", function () {
+      var list = [["Minimize", "⌘M", function () { p.desk.minimize(host); }], ["Zoom", "", function () { p.desk.zoomMain(); }], 0, ["*****", "", function () { p.desk.restoreMain(); }]];
+      Object.keys(p.desk.wins).forEach(function (k) { var w = p.desk.wins[k]; list.push([w.title.textContent, "", function () { w.el.style.zIndex = ++p.desk.z; }]); });
+      return list;
+    }],
+    ["Help", [["***** on GitHub", "", function () { window.open("https://github.com/murdrd00/dgg-mac", "_blank", "noopener"); }]]]
+  ];
+  function close() { if (drop) drop.remove(); if (open) open.classList.remove("open"); drop = open = null; }
+  function show(title, items) {
+    close(); open = title; title.classList.add("open");
+    drop = add(bar, "div", "mb-drop"); drop.style.left = title.offsetLeft + "px";
+    (typeof items === "function" ? items() : items).forEach(function (it) {
+      if (!it) { add(drop, "hr"); return; }
+      var b = add(drop, "button"); b.type = "button";
+      add(b, "span", "chk", it[3] && it[3]() ? "✓" : ""); add(b, "span", "lbl", it[0]); add(b, "span", "kb", it[1] || "");
+      if (!it[2]) b.disabled = true;
+      else b.addEventListener("click", function (e) { e.stopPropagation(); close(); it[2](); });
+    });
+  }
+  menus.forEach(function (m, n) {
+    var t = add(bar, "button", n ? "" : "app", m[0]); t.type = "button";
+    t.addEventListener("click", function (e) { e.stopPropagation(); if (open === t) close(); else show(t, m[1]); });
+    t.addEventListener("pointerenter", function () { if (open && open !== t) show(t, m[1]); });
+  });
+  add(bar, "i", "mb-clock");
+  document.addEventListener("pointerdown", function (e) { if (drop && !bar.contains(e.target)) close(); });
+}
+
+function resizer(el, area, minW, minH) {   // a corner to drag, as on any Mac window
+  var grip = add(el, "span", "mresize");
+  grip.addEventListener("pointerdown", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    var k = area.getBoundingClientRect().width / area.offsetWidth, x = e.clientX, y = e.clientY, w = el.offsetWidth, h = el.offsetHeight;
+    function move(ev) {
+      el.style.width = Math.max(minW, Math.min(area.offsetWidth - el.offsetLeft, w + (ev.clientX - x) / k)) + "px";
+      el.style.height = Math.max(minH, Math.min(area.offsetHeight - el.offsetTop, h + (ev.clientY - y) / k)) + "px";
+    }
+    function up() { removeEventListener("pointermove", move); removeEventListener("pointerup", up); }
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  });
+}
+// the dock: the app (with its running dot), Settings, windows tucked away, and the Bin
+Desk.prototype.dock = function (host, p) {
+  var me = this, scaled = this.el.parentNode, dock = this.dockEl = add(this.el, "div", "mb-dock");
+  this.host = host;
+  function item(cls, label, fn) { var b = add(dock, "button", "dk " + cls); b.type = "button"; b.title = label; if (fn) b.addEventListener("click", fn); return b; }
+  var app = item("app", "*****", function () { me.restoreMain(); });
+  var img = add(app, "img"); img.src = MACICON; img.alt = ""; add(app, "i", "run");
+  var prefs = item("prefs", "Settings", function () { p.settings("settings"); me.genieOut(p.desk.wins.settings && p.desk.wins.settings.el, prefs); });
+  prefs.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f6"/><stop offset="1" stop-color="#b9b9bf"/></linearGradient></defs><g transform="translate(32 32)" fill="url(#gg)"><rect x="-4.5" y="-27" width="9" height="12" rx="2" transform="rotate(0)"/><rect x="-4.5" y="-27" width="9" height="12" rx="2" transform="rotate(30)"/><rect x="-4.5" y="-27" width="9" height="12" rx="2" transform="rotate(60)"/><rect x="-4.5" y="-27" width="9" height="12" rx="2" transform="rotate(90)"/><rect x="-4.5" y="-27" width="9" height="12" rx="2" transform="rotate(120)"/><rect x="-4.5" y="-27" width="9" height="12" rx="2" transform="rotate(150)"/><rect x="-4.5" y="-27" width="9" height="12" rx="2" transform="rotate(180)"/><rect x="-4.5" y="-27" width="9" height="12" rx="2" transform="rotate(210)"/><rect x="-4.5" y="-27" width="9" height="12" rx="2" transform="rotate(240)"/><rect x="-4.5" y="-27" width="9" height="12" rx="2" transform="rotate(270)"/><rect x="-4.5" y="-27" width="9" height="12" rx="2" transform="rotate(300)"/><rect x="-4.5" y="-27" width="9" height="12" rx="2" transform="rotate(330)"/><circle r="19"/></g><circle cx="32" cy="32" r="11" fill="#6b6b72"/><circle cx="32" cy="32" r="6" fill="#d9d9de"/></svg>';
+  add(dock, "span", "dk-sep");
+  this.tray = add(dock, "span", "dk-min");
+  item("bin", "Bin").innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.75)"/><stop offset="1" stop-color="rgba(255,255,255,.35)"/></linearGradient></defs><path d="M14 14h36l-3.5 44a4 4 0 0 1-4 3.6H21.5a4 4 0 0 1-4-3.6Z" fill="url(#bg2)" stroke="rgba(255,255,255,.85)" stroke-width="1.5"/><ellipse cx="32" cy="14" rx="18" ry="3.5" fill="rgba(40,40,46,.55)" stroke="rgba(255,255,255,.9)" stroke-width="1.5"/><path d="M19 19 L16.7 58" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/><path d="M23 19 L21.4 58" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/><path d="M27 19 L26.1 58" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/><path d="M31 19 L30.8 58" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/><path d="M35 19 L35.5 58" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/><path d="M39 19 L40.3 58" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/><path d="M43 19 L45.0 58" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/></svg>';
+  // the app window: in the middle, moved by its top, resized from its corner, with working window buttons
+  var w = 1000, h = 620;
+  host.style.left = (this.el.offsetWidth - w) / 2 + "px"; host.style.top = Math.max(10, (this.el.offsetHeight - 76 - h) / 2) + "px";
+  host.style.width = w + "px"; host.style.height = h + "px";
+  drag(p.video, host, this.el, function (e) {   // the line the window buttons are on
+    var r = p.video.getBoundingClientRect(), k = r.width / p.video.offsetWidth;
+    return (e.clientY - r.top) / k < 44;
+  });
+  resizer(host, this.el, 640, 400);
+  var lights = $$(".titlebar .lights i", p.node);
+  lights[0].addEventListener("click", function (e) { e.stopPropagation(); host.classList.add("closed", "closed-was"); });   // red: the window goes, the app keeps running
+  lights[1].addEventListener("click", function (e) { e.stopPropagation(); me.minimize(host); });
+  lights[2].addEventListener("click", function (e) { e.stopPropagation(); me.fullscreen(); });
+  addEventListener("keydown", function (e) { if (e.key === "Escape" && scaled.classList.contains("fullscreen")) me.fullscreen(); });
+};
+// the genie: the window's bottom narrows towards the dock, then the rest pours in after it
+function genie(el, target, out, done) {
+  var r = el.getBoundingClientRect(), t = target.getBoundingClientRect(), k = r.height / el.offsetHeight || 1;
+  var cx = ((t.left + t.width / 2) - r.left) / r.width * 100, half = t.width / 2 / r.width * 100, drop = (t.top - r.top) / k;
+  function poly(tl, tr, br, bl) { return "polygon(" + tl + "% 0%, " + tr + "% 0%, " + br + "% 100%, " + bl + "% 100%)"; }
+  var frames = [
+    { clipPath: poly(0, 100, 100, 0), transform: "translateY(0) scaleY(1)", opacity: 1 },
+    { clipPath: poly(0, 100, cx + half, cx - half), transform: "translateY(" + drop * .12 + "px) scaleY(.9)", opacity: 1, offset: .4 },
+    { clipPath: poly(cx - half * 3, cx + half * 3, cx + half, cx - half), transform: "translateY(" + drop * .55 + "px) scaleY(.45)", opacity: .9, offset: .72 },
+    { clipPath: poly(cx - half, cx + half, cx + half, cx - half), transform: "translateY(" + drop + "px) scaleY(.04)", opacity: .4 }
+  ];
+  if (out) frames = frames.reverse().map(function (f) { if (f.offset != null) f.offset = 1 - f.offset; return f; });
+  el.style.transformOrigin = "50% 0";
+  if (still || !el.animate) { done && done(); return; }
+  var run = el.animate(frames, { duration: 520, easing: out ? "cubic-bezier(.2, .7, .3, 1)" : "cubic-bezier(.55, 0, .75, .5)" });
+  run.onfinish = function () { done && done(); };
+}
+Desk.prototype.minimize = function (el, label) {   // pours into the dock: the app's icon, or a little picture of the window
+  var me = this, target = this.dockEl.querySelector(".app");
+  if (el !== this.host) {
+    target = add(this.tray, "button", "dk tile"); target.type = "button"; target.title = label;
+    var mini = add(target, "span", "thumb"), bar = add(mini, "span", "tbar");
+    add(bar, "i"); add(bar, "i"); add(bar, "i"); add(mini, "b", "", label);
+    target.addEventListener("click", function () { me.unminimize(el, target, true); });
+  }
+  el.classList.add("minimizing");
+  genie(el, target, false, function () { el.classList.add("minimized"); el.classList.remove("minimizing"); });
+};
+Desk.prototype.unminimize = function (el, from, drop) {   // and back out again
+  var me = this;
+  from = from || this.dockEl.querySelector(".app");
+  el.classList.remove("minimized"); el.style.zIndex = ++this.z; el.classList.add("minimizing");
+  genie(el, from, true, function () { el.classList.remove("minimizing"); if (drop) from.remove(); });
+};
+Desk.prototype.genieOut = function (el, from) {   // a window opened from the dock comes out of it
+  if (el && !el.classList.contains("minimized")) genie(el, from, true);
+};
+Desk.prototype.restoreMain = function () {
+  var h = this.host;
+  var wasClosed = h.classList.contains("closed");
+  h.classList.remove("closed");
+  if (!wasClosed) h.classList.remove("closed-was");
+  if (h.classList.contains("minimized")) this.unminimize(h);
+  else if (h.classList.contains("closed-was")) { h.classList.remove("closed-was"); genie(h, this.dockEl.querySelector(".app"), true); }
+  h.style.zIndex = ++this.z;
+};
+Desk.prototype.zoomMain = function () { this.restoreMain(); this.host.classList.toggle("zoomed"); };
+Desk.prototype.fullscreen = function () {   // the menu bar and dock go, the window takes the whole screen
+  this.restoreMain();
+  var on = this.el.parentNode.classList.toggle("fullscreen");
+  this.host.classList.toggle("full", on);
+};
+
 // ================================================================ the Apple TV app
 var TV_TEXT = {
   "Profile": "Your destiny.gg Membership Card, and the account. Change the Login Key or sign out from there.",
   "Show chat": "Polls still show with chat hidden.",
+  "People": "Everyone who's spoken since the app opened, newest first. Each has their card: what they're watching, their Membership Card, and Highlight or Ignore.",
   "Glorp sync": "Name icons, hidden phrases and flairs, stream rules, other embeds' chat and the look, shared with Glorp, the app and userscript by StrawWaffle. Sync runs on his server, used with his permission.",
   "Theme": "The app's colours, from Glorp's themes by StrawWaffle. With Glorp sync on, picking one changes it everywhere.",
   "Darken other embeds' chat": "Dims messages from people watching another embed.",
@@ -739,7 +999,7 @@ var TV_TEXT = {
 };
 var TV_ROWS = [
   ["Account", [["go", "Profile"], ["glorp", "Glorp sync"]]],
-  ["Chat", [["switch", "Show chat", "chat"], ["switch", "Darken other embeds' chat", "darken"], ["pick", "Chat side", "side", ["Right", "Left"]],
+  ["Chat", [["people", "People"], ["switch", "Show chat", "chat"], ["switch", "Darken other embeds' chat", "darken"], ["pick", "Chat side", "side", ["Right", "Left"]],
     ["pick", "Chat style", "style", ["Overlay", "Pinned"]], ["switch", "OLED black", "oled", "pinned"], ["look", "Theme"],
     ["slide", "Width", "width", 380, 760, 20], ["slide", "Font size", "size", 15, 34, 1]]],
   ["Embeds", [["switch", "Preview on Home", "preview"], ["slide", "Bar auto-hide", "delay", 2, 15, 1], ["pick", "Latency counter", "latency", ["On", "Auto-hide", "Off"]],
@@ -751,7 +1011,7 @@ function TV(host) {
   var me = this;
   this.opts = { chat: true, darken: true, side: "Right", style: "Pinned", oled: false, width: 540, size: 21, preview: true, delay: 4,
                 latency: "Auto-hide", minimize: true, crop: true, hosts: "Automatic" };
-  this.on = null; this.focused = 0; this.pending = []; this.paused = false;
+  this.on = null; this.focused = 0; this.pending = []; this.paused = false; this.lit = {}; this.gone = {};
   var set = add(host, "div", "tv-set"), wrap = add(set, "div", "tv-wrap"), glass = add(wrap, "div", "tv-glass"), view = add(glass, "div", "tv-screen");
   add(set, "div", "tv-stand");
   this.node = view; this.glass = glass;
@@ -823,6 +1083,9 @@ TV.prototype.say = function (m) {
 };
 TV.prototype.stick = function () { if (!this.paused) this.lines.scrollTop = this.lines.scrollHeight; };
 TV.prototype.add = function (line) {
+  var w = line.getAttribute("data-who");
+  if (w && this.lit[w]) line.classList.add("lit");
+  if (w && this.gone[w]) line.style.display = "none";
   this.lines.appendChild(line);
   while (this.lines.children.length > 40) this.lines.removeChild(this.lines.firstChild);
   this.dim();
@@ -865,17 +1128,17 @@ TV.prototype.watch = function (i) {
   this.rows.forEach(function (r) { r.classList.remove("hot"); });
   this.pills.forEach(function (p, n) { p.setAttribute("aria-pressed", n === i); });
   this.moveHi(i, !this.node.classList.contains("playing"));
-  if (this.node.classList.contains("playing") === false) this.show(STILLS[from]);   // what was on the list stays up while it loads
+  if (this.node.classList.contains("playing") === false) { this.show(STILLS[from]); this.shownOn = null; }   // what was on the list stays up while it loads
   this.node.classList.add("playing", "loading");
   this.layout(); this.dim(); this.poke(true);
   clearTimeout(this.loading);
   this.loading = setTimeout(function () {   // the new embed takes a moment, as it does on the real thing
-    me.show(STILLS[i]); me.node.classList.remove("loading"); me.poke();
+    me.show(STILLS[i]); me.shownOn = i; me.layout(); me.node.classList.remove("loading"); me.poke();   // chat makes room for a film only once it's on screen
   }, still ? 100 : again ? 1300 : 1500);
 };
 TV.prototype.home = function () {
   clearTimeout(this.loading); clearTimeout(this.hiding);
-  this.node.classList.remove("playing", "loading", "bar-on"); this.on = null;
+  this.node.classList.remove("playing", "loading", "bar-on"); this.on = null; this.shownOn = null;
   this.layout(); this.dim();
   if (this.opts.preview) this.show(STILLS[this.focused]);
 };
@@ -903,7 +1166,7 @@ TV.prototype.layout = function () {   // chat as floating over the video, pinned
   var chatOn = playing && !hidden;
   // Crop black bars: beside pinned chat a 4:3 picture loses its side bars and chat narrows to fit it exactly;
   // a wide film loses its top and bottom bars and runs the full width, with chat underneath
-  var shape = playing && this.on !== null ? EMBEDS[this.on][4] : null, crop = pinned && o.crop && chatOn && shape;
+  var shape = playing && this.shownOn != null ? EMBEDS[this.shownOn][4] : null, crop = pinned && o.crop && chatOn && shape;
   n.classList.toggle("crop43", crop === "4:3"); n.classList.toggle("under", crop === "21:9");
   if (crop === "4:3") { cw = 960 - 720; n.style.setProperty("--cw", cw + "px"); }
   if (crop === "21:9") left = false;
@@ -912,6 +1175,45 @@ TV.prototype.layout = function () {   // chat as floating over the video, pinned
   n.style.setProperty("--lr", (chatOn && !left && crop !== "21:9" ? cw + inset + 16 : 40) + "px");
   var last = this.lines.scrollHeight;
   this.lines.scrollTop = last;
+};
+TV.prototype.people = function (s) {   // who's spoken, newest first, and the card of whoever's picked
+  var me = this, left = add(s, "div", "tv-people"), panel = add(s, "div", "tv-person");
+  add(left, "h2", "", "People");
+  var list = add(left, "div", "tv-plist");
+  function hot(r) { $$(".tv-set-row.hot", s).forEach(function (x) { x.classList.remove("hot"); }); r.classList.add("hot"); }
+  Object.keys(SPOKE).sort(function (a, b) { return SPOKE[b].at - SPOKE[a].at; }).forEach(function (nick, n) {
+    var p = SPOKE[nick], r = key(list, "tv-set-row tv-prow", "", null, function () { pick(nick); hot(r); });
+    var top = add(r, "span", "ptop"), nm = add(top, "b", "", nick);
+    if (p.colour !== "rainbow") nm.style.color = "var(--" + p.colour + ")"; else nm.className = "nick rainbow";
+    add(top, "small", "", ago(p.at));
+    chatText(add(r, "span", "pline"), p.said[0][1]);
+    r.addEventListener("pointerenter", function () { pick(nick); hot(r); });
+    if (!n) { pick(nick); hot(r); }
+  });
+  var back = key(left, "tv-set-row center", "", null, function () { me.settings(); });
+  back.textContent = "Done";
+  function pick(nick) {
+    var p = SPOKE[nick], card = profile(nick);
+    panel.textContent = "";
+    var nm = add(panel, "div", "pname", nick); if (p.colour !== "rainbow") nm.style.color = "var(--" + p.colour + ")";
+    if (card.tier) add(panel, "div", "pmeta", card.tier);
+    add(panel, "div", "pmeta", "Joined " + (card.joined ? card.joined.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "July 17, 2024") + " · Age " + (card.age || "25-34"));
+    var acts = add(panel, "div", "pacts"), here = me.on === p.embed && me.node.classList.contains("playing");
+    var w = key(acts, "", "", null, function () { if (!here) { me.screen.classList.remove("on"); me.node.classList.remove("setting"); me.watch(p.embed); } });
+    plat(w, p.embed); w.appendChild(document.createTextNode(here ? " Watching the same" : " Watching " + EMBEDS[p.embed][0]));
+    var lit = !!me.lit[nick], ign = !!me.gone[nick];
+    key(acts, "", "", null, function () { me.lit[nick] = !lit; me.mark(); pick(nick); }).textContent = lit ? "★ Highlighted" : "☆ Highlight";
+    key(acts, "", "", null, function () { me.gone[nick] = !ign; me.mark(); pick(nick); }).textContent = ign ? "Unignore" : "Ignore";
+    var row2 = add(panel, "div", "prow");
+    row2.appendChild(idCard(false, card));
+    var hist = add(row2, "div", "phist");
+    if (ign) add(hist, "p", "pmeta", "Ignored, so nothing they say shows.");
+    else p.said.forEach(function (x) { var d = add(hist, "div"); add(d, "small", "", new Date(x[0]).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })); chatText(add(d, "span"), x[1]); });
+  }
+};
+TV.prototype.mark = function () {   // Highlight and Ignore, on lines already in chat
+  var me = this;
+  $$("[data-who]", this.lines).forEach(function (l) { var w = l.getAttribute("data-who"); l.classList.toggle("lit", !!me.lit[w]); l.style.display = me.gone[w] ? "none" : ""; });
 };
 TV.prototype.theme = function () {
   var t = LOOKS[look], n = this.node, keys = ["--tbg", "--traised", "--ttint", "--tink", "--tdim", "--tgreen", "--thi"];
@@ -954,6 +1256,7 @@ TV.prototype.settings = function (page) {
     add(edit, "small", "", "Scan to edit your profile on destiny.gg");
     return;
   }
+  if (page === "people") { info.remove(); this.people(s); return; }
   var list = add(s, "div", "tv-set-list");
   function row(box, name, fn, hint) {
     var r = key(box, "tv-set-row", "", null, fn);
@@ -995,6 +1298,9 @@ TV.prototype.settings = function (page) {
           if (!b.width) return;
           o[k] = Math.round((d[3] + f * (d[4] - d[3])) / d[5]) * d[5]; show(); done();
         });
+      } else if (kind === "people") {
+        var pp = row(box, name, function () { me.settings("people"); });
+        add(pp, "span", "", name); var pv = add(pp, "span", "value", String(Object.keys(SPOKE).length)); pv.appendChild(icon("next"));
       } else if (kind === "glorp") {
         var gs = row(box, name, function () {});
         add(gs, "span", "", name); add(gs, "span", "value", CARD.name);
@@ -1020,13 +1326,21 @@ function setLight(on) {
   sims.forEach(function (p) { p.theme(); });
 }
 
-for (var seed = 0; seed < 14; seed++) log.push(SAMPLE[seed % SAMPLE.length]);
+for (var seed = 0; seed < 14; seed++) { log.push(SAMPLE[seed % SAMPLE.length]); spoke(SAMPLE[seed % SAMPLE.length], Date.now() - (14 - seed) * 21000); }
 log.push({ combo: "FISHIES", count: 12 });
 var upNext = 14;
 $$("[data-phone]").forEach(function (host) {
   var kind = host.getAttribute("data-phone"), mac = kind === "mac" || kind === "mac-mini", p = new Phone(host, kind === "mini" || kind === "mac-mini", mac);
   sims.push(p);
   if (mac) p.watch(0);
+  var desk = kind === "mac" && host.closest(".mb-desk");
+  if (desk) {
+    p.desk = new Desk(desk, p);
+    var placeOnce = function () { if (!desk.offsetWidth) return setTimeout(placeOnce, 200); p.desk.dock(host, p); };
+    placeOnce();
+    macMenus(desk.parentNode.querySelector(".mb-menubar"), p, host);
+    host.addEventListener("pointerdown", function () { host.style.zIndex = ++p.desk.z; });
+  }
 });
 $$("[data-tv]").forEach(function (host) { var t = new TV(host); tvs.push(t); t.theme(); });
 
@@ -1048,7 +1362,12 @@ $$(".devices-row").forEach(function (row) {
 // the MacBook is drawn at one size and scaled to fit, like the TV; its menu bar keeps the visitor's time
 $$(".mb-fit").forEach(function (fit) {
   var book = $(".macbook", fit);
-  function size() { var k = Math.min(1, fit.clientWidth / 900); book.style.transform = "translateX(-50%) scale(" + k + ")"; fit.style.height = 549 * k + "px"; }
+  var screen = $(".mb-screen", fit), scaled = $(".mb-scaled", fit);
+  function size() {
+    var k = Math.min(1, fit.clientWidth / 900); book.style.transform = "translateX(-50%) scale(" + k + ")"; fit.style.height = 549 * k + "px";
+    var d = screen.clientWidth / 1280;   // the desktop is a real Mac's 1280 points wide, shown at the screen's size
+    if (d) { scaled.style.transform = "scale(" + d + ")"; scaled.style.height = screen.clientHeight / d + "px"; }
+  }
   new ResizeObserver(size).observe(fit);
 });
 function clocks() {
@@ -1062,7 +1381,7 @@ tvs.forEach(function (t) { t.show(STILLS[0]); });
 
 // a poll turns up a few seconds in, runs, ends, and is gone for good
 setTimeout(function () {
-  G.poll = { question: "Where are you watching?", options: ["Apple TV", "iPhone", "The website"], totals: [5, 2, 1], mine: 0,
+  G.poll = { question: "Where are you watching?", options: ["Apple TV", "iPhone", "Mac"], totals: [5, 2, 1], mine: 0,
              length: 22000, ends: Date.now() + 22000, ended: false, gone: false };
   everyone().forEach(function (s) { s.sync(); });
 }, 5000);

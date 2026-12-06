@@ -69,9 +69,7 @@ PROJECTS = [
         "status": "*Live streams only. Rumble, Vimeo and VODs don't play, and on Apple TV a YouTube embed opens in "
                   "the YouTube app. Still in development. An unofficial fan project, not affiliated with destiny.gg.",
         "points": [
-            ("tv", "Kick, Twitch, AngelThump and Linkers"),
-            ("phone", "Kick, Twitch, AngelThump, Linkers and YouTube"),
-            ("mac", "Kick, Twitch, AngelThump, Linkers and YouTube"),
+            (("tv", "phone", "mac"), "Kick, Twitch, AngelThump and Linkers on all three, plus YouTube on iPhone and Mac"),
         ],
         "links": [
             ("tvOS", "https://github.com/murdrd00/dgg-tv"),
