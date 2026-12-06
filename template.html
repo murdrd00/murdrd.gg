@@ -500,27 +500,22 @@ $$(".friend .glorp").forEach(function (g) {
   });
 });
 
-// The name box under him: Send shows once something's typed, and the idea is emailed through formsubmit.co.
+// The name box where the app's name goes: Send shows once something's typed. The idea is posted to an ntfy.sh topic,
+// which emails it on (no sign-up anywhere). Plain text, so the browser sends it straight off with no permission check first.
 $$(".ask").forEach(function (form) {
-  var box = form.elements.idea, send = $("button", form), note = $(".note", form);
+  var box = form.elements.idea, send = $("button", form), note = $(".note", form), to = form.getAttribute("data-to");
   box.addEventListener("input", function () { send.hidden = !box.value.trim(); note.textContent = ""; });
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var idea = box.value.trim();
     if (!idea || send.disabled) return;
+    if (form.elements._honey.value) return;   // a bot filled in the hidden box
     send.disabled = true; send.textContent = "Sending";
-    // plain form data, so the browser sends it straight off without asking formsubmit's permission first
-    var data = new FormData();
-    [["Name idea", idea], ["_subject", "App name idea: " + idea.slice(0, 40)], ["_template", "table"], ["_captcha", "false"], ["_honey", form.elements._honey.value]]
-      .forEach(function (f) { data.append(f[0], f[1]); });
-    fetch("https://formsubmit.co/ajax/" + form.getAttribute("data-to"), { method: "POST", headers: { "Accept": "application/json" }, body: data })
-    .then(function (r) { return r.json(); }, function () { throw { message: "Couldn't reach the mail service (a blocker, maybe?)." }; })
-    .then(function (r) {
-      if (String(r.success) !== "true") throw r;
-      box.value = ""; send.hidden = true; note.textContent = "Sent, thanks!";
-    }).catch(function (r) {   // formsubmit says why when it can, e.g. that the form still needs activating
-      note.textContent = (r && r.message ? r.message + " " : "Couldn't send it. ") + "Try " + form.getAttribute("data-to");
-    }).then(function () { send.disabled = false; send.textContent = "Send"; });
+    fetch("https://ntfy.sh/" + form.getAttribute("data-topic") + "?email=" + encodeURIComponent(to) + "&title=" + encodeURIComponent("App name idea"),
+          { method: "POST", body: idea })
+    .then(function (r) { if (!r.ok) throw 0; box.value = ""; send.hidden = true; note.textContent = "Sent, thanks!"; })
+    .catch(function () { note.textContent = "Couldn't send it. Try " + to; })
+    .then(function () { send.disabled = false; send.textContent = "Send"; });
   });
 });
 
