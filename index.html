@@ -1203,11 +1203,13 @@ $$(".ask").forEach(function (form) {
     var idea = box.value.trim();
     if (!idea || send.disabled) return;
     send.disabled = true; send.textContent = "Sending";
-    fetch("https://formsubmit.co/ajax/" + form.getAttribute("data-to"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ "Name idea": idea, _subject: "App name idea: " + idea.slice(0, 40), _template: "table", _captcha: "false", _honey: form.elements._honey.value })
-    }).then(function (r) { return r.json(); }).then(function (r) {
+    // plain form data, so the browser sends it straight off without asking formsubmit's permission first
+    var data = new FormData();
+    [["Name idea", idea], ["_subject", "App name idea: " + idea.slice(0, 40)], ["_template", "table"], ["_captcha", "false"], ["_honey", form.elements._honey.value]]
+      .forEach(function (f) { data.append(f[0], f[1]); });
+    fetch("https://formsubmit.co/ajax/" + form.getAttribute("data-to"), { method: "POST", headers: { "Accept": "application/json" }, body: data })
+    .then(function (r) { return r.json(); }, function () { throw { message: "Couldn't reach the mail service (a blocker, maybe?)." }; })
+    .then(function (r) {
       if (String(r.success) !== "true") throw r;
       box.value = ""; send.hidden = true; note.textContent = "Sent, thanks!";
     }).catch(function (r) {   // formsubmit says why when it can, e.g. that the form still needs activating
