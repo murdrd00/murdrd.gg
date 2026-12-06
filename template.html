@@ -129,10 +129,13 @@ li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; h
 .friend .chat-combo.left { left: auto; right: 100%; top: 50%; transform: translateY(-50%); padding-right: .6em; }
 .friend a { font-weight: 700; color: var(--accent); }
 .friend .glorp { flex: none; width: 28px; height: 28px; border: 0; padding: 0; background: url(https://cdn.destiny.gg/4.68.0/emotes/691a4c80becd1.png) 0 0 / 308px 28px no-repeat; }
-.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 0 38px; }   /* under the words, past the glorp */
-.ask input { flex: 0 1 280px; min-width: 0; padding: 8px 16px; border: 1px solid color-mix(in srgb, var(--soft) 40%, transparent); border-radius: 99px; background: var(--card); color: var(--ink); font: inherit; font-size: .95rem; }
-.ask input::placeholder { color: var(--soft); }
-.ask input:focus { outline: none; border-color: var(--accent); }
+/* where the app's name goes: a box in the heading's type, until it has one */
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ask input { flex: 1 1 0; min-width: 0; padding: 0 0 .12em; border: 0; border-bottom: 2px solid color-mix(in srgb, var(--soft) 45%, transparent); border-radius: 0; background: none; color: var(--ink);
+  font: inherit; font-size: clamp(1.7rem, 3.3vw, 2.8rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
+.ask input::placeholder { color: var(--soft); text-transform: lowercase; opacity: 1; }
+.ask input:focus { outline: none; border-bottom-color: var(--accent); }
+.ask .note { flex-basis: 100%; }
 .ask input:focus::placeholder { color: transparent; }
 .ask .button { border: 0; cursor: pointer; font-family: inherit; }
 .ask .button:disabled { opacity: .6; cursor: default; }

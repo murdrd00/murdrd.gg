@@ -103,7 +103,8 @@ def ask(p):
 
 def words(p, title):
     status = f'<p class="status">{esc(p["status"])}</p>' if p["status"] else ""
-    return (f'<h1>{title}</h1><p class="blurb">{esc(p["blurb"])}</p>{friend(p)}{ask(p)}'
+    head = ask(p) or f'<h1>{title}</h1>'   # an app still without a name asks for one where the name would be
+    return (f'{head}<p class="blurb">{esc(p["blurb"])}</p>{friend(p)}'
             f'<ul>{"".join(point(x) for x in p["points"])}</ul>'
             + (f'<p class="links">{links(p)}</p>' if p["links"] else "") + status)
 
