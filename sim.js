@@ -19,6 +19,10 @@ var CONNECTED = EMBEDS.reduce(function (n, e) { return n + e[1]; }, 0).toLocaleS
 function viewers(i) { return EMBEDS[i][1].toLocaleString("en-US"); }
 var COMBOS = ["FISHIES", "OOOO", "AngelThump", "DankWave"];
 var STILLS = ["{{STILL0}}", "{{STILL1}}", "{{STILL2}}", "{{STILL3}}", "{{STILL4}}"];
+// embeds are listed busiest first, as the apps list them; each list is still kept by the embed's own number
+var ORDER = EMBEDS.map(function (e, i) { return i; }).sort(function (a, b) { return EMBEDS[b][1] - EMBEDS[a][1]; });
+function inOrder(fn) { var out = []; ORDER.forEach(function (i) { out[i] = fn(EMBEDS[i], i); }); return out; }
+function step(from, by) { var n = ORDER.length; return ORDER[(ORDER.indexOf(from || 0) + by + n) % n]; }
 function plat(parent, i) { return add(parent, "span", "plat " + EMBEDS[i][3]); }   // the platform's own mark
 var CARD = {{CARD}};
 var MACICON = "{{MACICON}}";
@@ -320,7 +324,7 @@ function Phone(host, mini, mac) {
     this.macTitle = add(bar, "b", "mtitle");
     this.video.tabIndex = 0;
     this.video.addEventListener("keydown", function (e) {   // once the picture's been clicked: arrows switch embeds, space pauses
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); me.watch(((me.on || 0) + (e.key === "ArrowRight" ? 1 : EMBEDS.length - 1)) % EMBEDS.length); }
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); me.watch(step(me.on, e.key === "ArrowRight" ? 1 : -1)); }
       else if (e.key === " ") { e.preventDefault(); me.pause(!me.node.classList.contains("paused")); }
     });
   }
@@ -344,7 +348,7 @@ function Phone(host, mini, mac) {
 
   var strip = add(column, "div", "strip");
   var pills = this.strip = add(strip, "div", "pills");
-  this.pills = EMBEDS.map(function (e, i) {
+  this.pills = inOrder(function (e, i) {
     var p = key(pills, "pill", "", null, function () { me.watch(i); });
     plat(p, i); p.appendChild(document.createTextNode(e[0])); add(p, "small", "", viewers(i));
     return p;
@@ -845,8 +849,8 @@ function macMenus(bar, p, host) {
                 ["Smaller Chat Text", "⌘−", function () { p.options_.size = Math.max(12, p.options_.size - 1); p.apply(); }]]],
     ["View", [["Zoom In", "", function () { p.zoom(1.5); }], ["Zoom Out", "", function () { p.zoom(1 / 1.5); }], ["Actual Size", "", function () { p.zoom(1); }], 0,
               ["Enter Full Screen", "⌃⌘F", function () { p.desk.fullscreen(); }, function () { return host.classList.contains("full"); }]]],
-    ["Stream", [["Next Embed", "⌥⌘→", function () { p.watch(((p.on || 0) + 1) % EMBEDS.length); }],
-                ["Previous Embed", "⌥⌘←", function () { p.watch(((p.on || 0) + EMBEDS.length - 1) % EMBEDS.length); }], 0,
+    ["Stream", [["Next Embed", "⌥⌘→", function () { p.watch(step(p.on, 1)); }],
+                ["Previous Embed", "⌥⌘←", function () { p.watch(step(p.on, -1)); }], 0,
                 [p.node.classList.contains("paused") ? "Play" : "Pause", "⌥⌘P", function () { p.pause(!p.node.classList.contains("paused")); }],
                 ["Audio Only", "⇧⌘A", function () { var on = p.node.classList.toggle("listening"); p.node.classList.toggle("watching", !on); p.bottom(true); },
                  function () { return p.node.classList.contains("listening"); }],
@@ -1027,7 +1031,7 @@ function TV(host) {
   var refresh = key(head, "tv-button", "Refresh", null, function () { me.refresh(); });
   refresh.appendChild(icon("refresh")); refresh.appendChild(document.createTextNode(" Refresh"));
   key(head, "tv-button round", "Settings", "gear", function () { me.settings(); });
-  this.rows = EMBEDS.map(function (e, i) {
+  this.rows = inOrder(function (e, i) {
     var row = key(list, "tv-row", "", null, function () { me.watch(i); });
     var thumb = add(row, "img"); thumb.src = STILLS[i]; thumb.alt = "";
     var text = add(row, "span", "tv-text"), top = add(text, "span", "tv-top");
@@ -1040,7 +1044,7 @@ function TV(host) {
 
   var bar = this.bar = add(view, "div", "tv-pills");
   this.hi = add(bar, "span", "tv-hi");
-  this.pills = EMBEDS.map(function (e, i) {
+  this.pills = inOrder(function (e, i) {
     var pill = key(bar, "", "", null, function () { me.watch(i); });
     plat(pill, i); add(pill, "span", "nm", e[0]); add(pill, "small", "", viewers(i));
     return pill;
