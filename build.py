@@ -107,11 +107,35 @@ def progress(p):
             f'<div class="meter" role="img" aria-label="{n} percent complete">{segs}</div></div>')
 
 
+def loadpage(p):
+    """The whole page is one loading bar, a segment per stage: hover one (or arrow along them) to read what it is."""
+    n = p["progress"]["percent"]
+    segs, spans, start, now = [], [], 0, False
+    for label, upto in p["progress"]["stages"]:
+        span = upto - start
+        if upto <= n:
+            state, fill = "done", 1
+        elif not now:
+            state, fill, now = "now", max(.12, (n - start) / span), True
+        else:
+            state, fill = "todo", 0
+        shown = label if state != "todo" else ""   # what's to come isn't in the page at all, only how long its name is
+        segs.append(f'<i class="{state}" data-l="{esc(shown)}" data-len="{len(label)}" data-at="{start}" style="--i:{len(segs)};--f:{fill:.2f}"></i>')
+        spans.append(f"{span}fr")
+        start = upto
+    return (f'<div class="lp">'
+            f'<div class="lp-head"><h1>{esc(p["name"])}</h1><span class="lp-pct" data-n="{n}">{n}<small>%</small></span></div>'
+            f'<div class="lp-bar" tabindex="0" role="img" aria-label="{n} percent done" style="grid-template-columns:{" ".join(spans)}">'
+            f'{"".join(segs)}<b class="lp-ghost"></b><b class="lp-shine" style="--p:{n}"></b></div>'
+            f'<p class="lp-read"><span class="k">&gt;</span> <span class="lp-out" aria-live="polite"></span><span class="lp-cur">_</span></p>'
+            f'<p class="lp-sub">{esc(p["blurb"])} Bring your own ROM.</p></div>')
+
+
 def view(p):
     shots = [(image(path, alt), alt) for path, alt in p["shots"]]
     look = p["look"]
     if p.get("progress"):
-        body = f'<div class="split"><div class="words">{words(p, esc(p["name"]))}</div>{progress(p)}</div>'
+        body = loadpage(p)
     elif look == "tv":
         heading, details = words(p, p["name"]).split("<ul>", 1)
         # the TV or the Mac (one at a time, the TV first) beside the phone, then Glorp's themes for all of them
