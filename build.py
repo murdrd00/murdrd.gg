@@ -118,7 +118,7 @@ def loadpage(p):
         else:   # everything left is one block, named only for the stage being worked on now
             span = 100 - start
             state, fill, now = "now", (n - start) / span, True
-        shown = label if state != "todo" else ""   # what's to come isn't in the page at all, only how long its name is
+        shown = label if state == "done" else ""   # only finished stages are named; what is left is just dots
         segs.append(f'<i class="{state}" data-l="{esc(shown)}" data-len="{len(label)}" data-at="{start}" style="--i:{len(segs)};--f:{fill:.2f}"></i>')
         spans.append(f"{span}fr")
         start = upto
